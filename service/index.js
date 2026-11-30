@@ -7,6 +7,7 @@ const { readFile } = require('node:fs/promises');
 const { parseEnv } = require('node:util');
 const bcrypt = require('bcryptjs');
 const cookieParser = require('cookie-parser');
+const { WebSocketServer } = require('ws');
 const { pitchClasses, supportedModes, octaveNumbers, calculateProfile } = require('./telemetry');
 
 const sessionDurationMs = 24 * 60 * 60 * 1000; // 24 hours
@@ -333,9 +334,10 @@ if (require.main === module) {
       app.locals.sessionsCollection = database.collection('sessions');
       await app.locals.sessionsCollection.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
       console.log('Connected to the Pitch Royale database.');
-      app.listen(port, () => {
+      const server = app.listen(port, () => {
         console.log(`Pitch Royale service running at http://localhost:${port}`);
       });
+      new WebSocketServer({ server, path: '/ws' });
     })
     .catch(() => {
       console.error('MongoDB connection failed. Check service/dbConfig.json and Atlas network access.');
