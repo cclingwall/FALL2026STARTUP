@@ -7,10 +7,12 @@ const { readFile } = require('node:fs/promises');
 const { parseEnv } = require('node:util');
 const bcrypt = require('bcryptjs');
 const cookieParser = require('cookie-parser');
-const { WebSocketServer } = require('ws');
+const { WebSocket, WebSocketServer } = require('ws');
 const { pitchClasses, supportedModes, octaveNumbers, calculateProfile } = require('./telemetry');
 
 const sessionDurationMs = 24 * 60 * 60 * 1000; // 24 hours
+const streakMilestone = 5;
+const pendingAttempts = new Map();
 const geminiKeyPath = path.join(__dirname, '../keys/api_key.env');
 const coachInstructions = [
   'You are the Pitch Royale ear-training coach. The game asks players to identify a single note or the root of a chord.',
@@ -181,6 +183,24 @@ function loadAttempts(filter) {
   return app.locals.attemptsCollection.find(filter).sort({ timestamp: 1, _id: 1 }).toArray();
 }
 
+function broadcastStreakMilestone(username, timestamp, attempts) {
+  const clients = app.locals.websocketServer?.clients;
+  if (!clients?.size || attempts.length < streakMilestone) return;
+
+  const streak = attempts.slice(-streakMilestone);
+  const precedingAttempt = attempts.at(-streakMilestone - 1);
+  if (precedingAttempt?.isCorrect || !streak.every(attempt => attempt.isCorrect)) return;
+
+  const message = JSON.stringify({ type: 'streak-milestone', username, streak: streakMilestone, timestamp });
+  for (const client of clients) {
+    if (client.readyState === WebSocket.OPEN) {
+      client.send(message, error => {
+        if (error) console.error('Could not send streak milestone.');
+      });
+    }
+  }
+}
+
 app.post('/api/attempts', requireAuth, async (req, res) => {
   const { mode, targetNote, guessedNote, targetOctave, responseTimeMs } = req.body ?? {};
 
@@ -196,21 +216,34 @@ app.post('/api/attempts', requireAuth, async (req, res) => {
   }
 
   const { userKey, username } = req.user;
-  const attempt = {
-    mode, targetNote, guessedNote, targetOctave, responseTimeMs,
-    isCorrect: targetNote === guessedNote,
-    timestamp: new Date().toISOString(),
-  };
+  // Finish each player's save and streak check before processing their next guess.
+  const previous = pendingAttempts.get(userKey) ?? Promise.resolve();
+  const pending = previous.catch(() => {}).then(async () => {
+    const attempt = {
+      mode, targetNote, guessedNote, targetOctave, responseTimeMs,
+      isCorrect: targetNote === guessedNote,
+      timestamp: new Date().toISOString(),
+    };
+
+    try {
+      await app.locals.attemptsCollection.insertOne({ userKey, username, ...attempt });
+    } catch {
+      console.error('Could not save game attempt to MongoDB.');
+      return res.status(503).json({ message: 'Could not save your game attempt.' });
+    }
+
+    const attempts = await loadAttempts({ userKey });
+    const profile = calculateProfile(attempts);
+    broadcastStreakMilestone(username, attempt.timestamp, attempts);
+    res.status(201).json({ profile });
+  });
+  pendingAttempts.set(userKey, pending);
 
   try {
-    await app.locals.attemptsCollection.insertOne({ userKey, username, ...attempt });
-  } catch {
-    console.error('Could not save game attempt to MongoDB.');
-    return res.status(503).json({ message: 'Could not save your game attempt.' });
+    await pending;
+  } finally {
+    if (pendingAttempts.get(userKey) === pending) pendingAttempts.delete(userKey);
   }
-
-  const attempts = await loadAttempts({ userKey });
-  res.status(201).json({ profile: calculateProfile(attempts) });
 });
 
 app.get('/api/stats', requireAuth, async (req, res) => {
@@ -337,7 +370,7 @@ if (require.main === module) {
       const server = app.listen(port, () => {
         console.log(`Pitch Royale service running at http://localhost:${port}`);
       });
-      new WebSocketServer({ server, path: '/ws' });
+      app.locals.websocketServer = new WebSocketServer({ server, path: '/ws' });
     })
     .catch(() => {
       console.error('MongoDB connection failed. Check service/dbConfig.json and Atlas network access.');
