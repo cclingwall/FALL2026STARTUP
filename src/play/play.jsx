@@ -22,33 +22,44 @@ export function Play({ userName, onAuthChange }) {
     handlePlayReference,
     handleGameModeChange
   } = useGameSession(userName, onAuthChange);
-  const [liveActivity, setLiveActivity] = useState([
-    { id: 'seed-sarah', message: 'Sarah just nailed a tritone (Gb5) in 0.8s!', type: 'peer' },
-    { id: 'seed-ben', message: 'Ben hit a 15-note streak in Hard Mode!', type: 'peer' },
-    { id: 'seed-jordan', message: 'Jordan reached a new personal best!', type: 'peer' }
-  ]);
+  const [liveActivity, setLiveActivity] = useState([]);
 
-  // Add an occasional peer message to simulate a live activity stream.
   useEffect(() => {
-    const peerMessages = [
-      'Sarah just nailed a tritone (Gb5) in 0.8s!',
-      'Ben hit a 15-note streak in Hard Mode!',
-      'Jordan reached a new personal best!',
-      'Maya just completed a chord challenge!',
-      'Leo is practicing the upper octave.'
-    ];
-    const intervalId = window.setInterval(() => {
-      const message = peerMessages[Math.floor(Math.random() * peerMessages.length)];
+    const socketUrl = new URL('/ws', window.location.href);
+    socketUrl.protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const socket = new WebSocket(socketUrl);
+
+    socket.onmessage = ({ data }) => {
+      let milestone;
+      try {
+        milestone = JSON.parse(data);
+      } catch {
+        return;
+      }
+      if (
+        milestone?.type !== 'streak-milestone' ||
+        typeof milestone.username !== 'string' ||
+        !Number.isInteger(milestone.streak) || milestone.streak < 1 ||
+        typeof milestone.timestamp !== 'string'
+      ) return;
+
       setLiveActivity((events) => [
-        { id: `${Date.now()}-${Math.random()}`, message, type: 'peer' },
+        {
+          id: `milestone-${milestone.username}-${milestone.timestamp}`,
+          message: `${milestone.username} reached a ${milestone.streak}-note streak!`,
+          type: 'peer'
+        },
         ...events
       ].slice(0, 6));
-    }, 20000);
+    };
 
-    return () => window.clearInterval(intervalId);
+    return () => {
+      socket.onmessage = null;
+      socket.close();
+    };
   }, []);
 
-  // Turn fast and streak-setting attempts into immediate local activity events.
+  // Show fast guesses and guest streaks immediately on this page.
   useEffect(() => {
     const attempt = attemptEvents[attemptEvents.length - 1];
     if (!attempt || !attempt.isCorrect) {
@@ -59,7 +70,7 @@ export function Play({ userName, onAuthChange }) {
     if (attempt.responseTimeMs < 1200) {
       messages.push(`⚡ You identified ${attempt.targetNote}${attempt.targetOctave} in under 1.2 seconds!`);
     }
-    if (attempt.streakAtAttempt + 1 === 5) {
+    if (attempt.isGuest && attempt.streakAtAttempt + 1 === 5) {
       messages.push('You just reached a 5-note streak!');
     }
 
@@ -149,10 +160,9 @@ export function Play({ userName, onAuthChange }) {
           </section>
         </section>
 
-        {/* Simulated activity feed until a live service is connected. */}
         <aside className="col-12 col-xl-4 luxury-panel" aria-labelledby="activity-heading">
           <h2 id="activity-heading">Live Activity Feed</h2>
-          <p className="activity-caption">Simulated player updates and your milestones</p>
+          {liveActivity.length === 0 && <p className="activity-caption">Waiting for player activity.</p>}
           <ul className="live-activity" aria-live="polite">
             {liveActivity.map((event) => (
               <li className={`activity-${event.type}`} key={event.id}>

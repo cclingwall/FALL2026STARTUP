@@ -89,6 +89,7 @@ export function useGameSession(userName, onAuthChange) {
     const isCorrect = targetNote.note === guessedNote;
     const attemptEvent = {
       timestamp: new Date().toISOString(),
+      isGuest: !userName,
       mode: gameMode,
       hardMode,
       targetNote: targetNote.note,
