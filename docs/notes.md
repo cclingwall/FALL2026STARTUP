@@ -170,3 +170,15 @@ To repeat locally, run `npm start` and `npm run dev` in separate terminals
 with the Atlas config set up. Use separate browser profiles for the two
 accounts so each keeps its own session cookie. Restart only the Node service
 before reloading the Scores page.
+
+### Startup WebSocket development proxy
+
+The Vite dev server forwards `/ws` to the Node service on port 4000 with
+`ws: true`. A browser can connect to the Vite origin during development, and
+Vite forwards the handshake and subsequent frames to the backend.
+
+Local verification through Vite used an in-memory database. The HTTP health
+endpoint and the WebSocket handshake both worked through the proxy, and six correct
+attempts delivered one `streak-milestone` event on the fifth saved guess.
+In Chrome DevTools, use Network → WS and select `/ws` to inspect the handshake
+and messages.
