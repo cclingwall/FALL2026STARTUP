@@ -23,13 +23,15 @@ export function Play({ userName, onAuthChange }) {
     handleGameModeChange
   } = useGameSession(userName, onAuthChange);
   const [liveActivity, setLiveActivity] = useState([]);
+  const [connectionStatus, setConnectionStatus] = useState('Connecting to live updates…');
 
   useEffect(() => {
     const socketUrl = new URL('/ws', window.location.href);
     socketUrl.protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const socket = new WebSocket(socketUrl);
+    let socket;
+    let reconnectTimer;
 
-    socket.onmessage = ({ data }) => {
+    function handleMessage({ data }) {
       let milestone;
       try {
         milestone = JSON.parse(data);
@@ -51,9 +53,24 @@ export function Play({ userName, onAuthChange }) {
         },
         ...events
       ].slice(0, 6));
-    };
+    }
+
+    function connect() {
+      socket = new WebSocket(socketUrl);
+      socket.onmessage = handleMessage;
+      socket.onopen = () => setConnectionStatus('Live updates connected.');
+      socket.onclose = () => {
+        setConnectionStatus('Connection lost. Reconnecting…');
+        reconnectTimer = window.setTimeout(connect, 3000);
+      };
+    }
+
+    connect();
 
     return () => {
+      window.clearTimeout(reconnectTimer);
+      socket.onopen = null;
+      socket.onclose = null;
       socket.onmessage = null;
       socket.close();
     };
@@ -162,7 +179,7 @@ export function Play({ userName, onAuthChange }) {
 
         <aside className="col-12 col-xl-4 luxury-panel" aria-labelledby="activity-heading">
           <h2 id="activity-heading">Live Activity Feed</h2>
-          {liveActivity.length === 0 && <p className="activity-caption">Waiting for player activity.</p>}
+          <p className="activity-caption" role="status">{connectionStatus}</p>
           <ul className="live-activity" aria-live="polite">
             {liveActivity.map((event) => (
               <li className={`activity-${event.type}`} key={event.id}>
