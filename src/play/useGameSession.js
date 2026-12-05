@@ -21,7 +21,8 @@ export function useGameSession(userName, onAuthChange) {
   const [attemptCount, setAttemptCount] = useState(0);
   const [latestAttempt, setLatestAttempt] = useState(null);
   const [flashingKey, setFlashingKey] = useState(null);
-  const [feedback, setFeedback] = useState('Choose a mode, then play a challenge.');
+  const [feedback, setFeedback] = useState('Press play to hear your first note.');
+  const [isPlaying, setIsPlaying] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState('');
   const [saveError, setSaveError] = useState('');
@@ -29,34 +30,47 @@ export function useGameSession(userName, onAuthChange) {
   const mounted = useRef(true);
   const toneStartTime = useRef(null);
   const referenceUsed = useRef(false);
-  const keyFlashTimeout = useRef(null);
+  const playbackInProgress = useRef(false);
 
   useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
-      window.clearTimeout(keyFlashTimeout.current);
     };
   }, []);
 
-  // Play a random note or chord from the full three-octave range.
-  const handlePlayChallenge = async () => {
-    // Finish each save before starting another challenge to preserve attempt order.
-    if (saveInProgress.current) return;
-    const selectedNote = playableNotes[Math.floor(Math.random() * playableNotes.length)];
-    const quality = gameMode === 'chords' ? (Math.random() < 0.5 ? 'major' : 'minor') : null;
-    const nextTarget = { ...splitTargetNote(selectedNote), quality };
+  async function playAudio(playback) {
+    playbackInProgress.current = true;
+    setIsPlaying(true);
+    try {
+      await playback();
+    } finally {
+      playbackInProgress.current = false;
+      if (mounted.current) setIsPlaying(false);
+    }
+  }
 
-    toneStartTime.current = Date.now();
-    referenceUsed.current = false;
-    setTargetNote(nextTarget);
+  // Replay an unanswered challenge, or select the next note or chord.
+  const handlePlayChallenge = async () => {
+    if (saveInProgress.current || playbackInProgress.current) return;
+    let nextTarget = targetNote;
+    if (!nextTarget) {
+      const selectedNote = playableNotes[Math.floor(Math.random() * playableNotes.length)];
+      const quality = gameMode === 'chords' ? (Math.random() < 0.5 ? 'major' : 'minor') : null;
+      nextTarget = { ...splitTargetNote(selectedNote), quality };
+      toneStartTime.current = Date.now();
+      referenceUsed.current = false;
+      setTargetNote(nextTarget);
+    }
+    setFlashingKey(null);
     setFeedback(gameMode === 'chords' ? 'Listen to the chord, then guess its root.' : 'Listen to the note.');
 
     try {
-      if (quality) {
-        await playChord(selectedNote, quality);
+      const note = `${nextTarget.note}${nextTarget.octave}`;
+      if (nextTarget.quality) {
+        await playAudio(() => playChord(note, nextTarget.quality));
       } else {
-        await playNote(selectedNote);
+        await playAudio(() => playNote(note));
       }
     } catch (error) {
       setTargetNote(null);
@@ -67,6 +81,7 @@ export function useGameSession(userName, onAuthChange) {
 
   // Record each guess, update the streak, and replay the guessed pitch.
   const handleGuess = async (guessedNote) => {
+    if (playbackInProgress.current || saveInProgress.current) return;
     if (!targetNote || toneStartTime.current === null) {
       setFeedback('Play a challenge before choosing a note.');
       return;
@@ -98,9 +113,7 @@ export function useGameSession(userName, onAuthChange) {
     setLatestAttempt(attemptEvent);
 
     setCurrentStreak(isCorrect ? currentStreak + 1 : 0);
-    setFlashingKey({ note: guessedNote, result: isCorrect ? 'key-correct' : 'key-wrong' });
-    window.clearTimeout(keyFlashTimeout.current);
-    keyFlashTimeout.current = window.setTimeout(() => setFlashingKey(null), 700);
+    setFlashingKey({ note: guessedNote, correctNote: targetNote.note });
     setTargetNote(null);
     referenceUsed.current = false;
     setFeedback(resultMessage);
@@ -131,7 +144,7 @@ export function useGameSession(userName, onAuthChange) {
     }
 
     try {
-      await playNote(`${guessedNote}${targetNote.octave}`);
+      await playAudio(() => playNote(`${guessedNote}${targetNote.octave}`));
     } catch (error) {
       setFeedback((currentFeedback) => `${currentFeedback} Could not play your guess: ${error.message}`);
     }
@@ -139,7 +152,7 @@ export function useGameSession(userName, onAuthChange) {
 
   // The reference pitch is unavailable in Hard Mode and is tracked per challenge.
   const handlePlayReference = async () => {
-    if (hardMode) {
+    if (hardMode || playbackInProgress.current || saveInProgress.current) {
       return;
     }
 
@@ -147,7 +160,7 @@ export function useGameSession(userName, onAuthChange) {
       if (targetNote && toneStartTime.current !== null) {
         referenceUsed.current = true;
       }
-      await playReferenceC();
+      await playAudio(() => playReferenceC());
       setFeedback('Reference pitch: C4 (261.63 Hz).');
     } catch (error) {
       setFeedback(`Could not play audio: ${error.message}`);
@@ -156,8 +169,10 @@ export function useGameSession(userName, onAuthChange) {
 
   // Changing modes cancels the active challenge and its timing data.
   const handleGameModeChange = (nextMode) => {
+    if (playbackInProgress.current || saveInProgress.current) return;
     setGameMode(nextMode);
     setTargetNote(null);
+    setFlashingKey(null);
     toneStartTime.current = null;
     referenceUsed.current = false;
     setFeedback(
@@ -175,7 +190,10 @@ export function useGameSession(userName, onAuthChange) {
     attemptCount,
     latestAttempt,
     flashingKey,
+    hasChallenge: targetNote !== null,
+    canGuess: targetNote !== null && !isPlaying && !isSaving,
     feedback,
+    isPlaying,
     isSaving,
     saveMessage,
     saveError,

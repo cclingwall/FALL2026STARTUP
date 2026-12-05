@@ -9,11 +9,12 @@ const sharpFlatPitchClasses = [
   { note: 'Bb', boundary: 6 }
 ];
 
-export function PianoKeyboard({ flashingKey, onGuess }) {
+export function PianoKeyboard({ flashingKey, onGuess, disabled = false }) {
   const getKeyClassName = (note, keyType) => [
     'pitch-class-key',
     keyType,
-    flashingKey?.note === note ? flashingKey.result : ''
+    flashingKey?.correctNote === note ? 'key-correct' : '',
+    flashingKey?.note === note && flashingKey.correctNote !== note ? 'key-wrong' : ''
   ].filter(Boolean).join(' ');
 
   return (
@@ -25,7 +26,8 @@ export function PianoKeyboard({ flashingKey, onGuess }) {
             key={pitchClass}
             className={getKeyClassName(pitchClass, 'natural-key')}
             onClick={() => onGuess(pitchClass)}
-            aria-label={`Guess ${pitchClass}`}
+            disabled={disabled}
+            aria-label={`Guess ${pitchClass}${flashingKey?.correctNote === pitchClass ? ', correct answer' : ''}`}
           >
             {pitchClass}
           </button>
@@ -38,7 +40,8 @@ export function PianoKeyboard({ flashingKey, onGuess }) {
           className={getKeyClassName(note, 'sharp-flat-key')}
           style={{ left: `${(boundary / naturalPitchClasses.length) * 100}%` }}
           onClick={() => onGuess(note)}
-          aria-label={`Guess ${note}`}
+          disabled={disabled}
+          aria-label={`Guess ${note}${flashingKey?.correctNote === note ? ', correct answer' : ''}`}
         >
           {note}
         </button>

@@ -1,90 +1,351 @@
-/* Game sections: separate mode controls and note-guess content. */
-.play-page .game-section {
-  padding: 1.25rem 0;
-  border-top: 1px solid var(--line);
+.play-page {
+  padding-top: 2.5rem;
+  padding-bottom: 2.5rem;
 }
 
-.play-page .game-section:first-of-type {
-  margin-top: 1.5rem;
-}
-
-.play-page .game-section > button {
-  margin: 0.25rem 0.35rem 0.25rem 0;
-}
-
-.play-page .control-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.65rem 1rem;
-}
-
-.play-page .mode-selector {
+.play-page .practice-layout {
   display: grid;
-  grid-template-columns: repeat(2, minmax(6rem, 1fr));
-  width: max-content;
-  max-width: 100%;
-  padding: 0.2rem;
+  grid-template-columns: minmax(0, 2.5fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 2rem;
+}
+
+.play-page .practice-panel {
+  min-width: 0;
+  padding: clamp(1rem, 3vw, 2.25rem);
   border: 1px solid var(--line);
-  border-radius: 2px;
-  background: var(--primary-dark);
+  background: rgba(26, 17, 16, 0.35);
 }
 
-.play-page .mode-selector button {
-  width: 100%;
-  min-height: 2.35rem;
-  padding: 0.45rem 0.75rem;
-  border-color: transparent;
-  background: transparent;
-  color: var(--muted);
-}
-
-.play-page .mode-selector button:hover,
-.play-page .mode-selector button:focus-visible {
-  background: rgba(176, 141, 117, 0.16);
+.play-page .practice-heading h2 {
+  margin-bottom: 0.4rem;
   color: var(--soft-light);
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+}
+
+.play-page .practice-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.play-page .challenge-player {
+  padding-top: 1.75rem;
+  text-align: center;
+}
+
+.play-page .challenge-play {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 9rem;
+  padding: 0.5rem 1rem;
+  border: 0;
+  background: transparent;
+  color: var(--soft-light);
+  font-size: 0.9rem;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.play-page .play-symbol {
+  display: grid;
+  place-items: center;
+  width: 5rem;
+  height: 5rem;
+  padding-left: 0.2rem;
+  border: 1px solid var(--soft-light);
+  border-radius: 50%;
+  background: var(--soft-light);
+  color: var(--primary-dark);
+  font-size: 1.8rem;
+}
+
+.play-page .is-replay .play-symbol {
+  padding-left: 0;
+  border-color: var(--gold);
+  background: transparent;
+  color: var(--gold);
+  font-size: 2.2rem;
+}
+
+.play-page .challenge-play:hover,
+.play-page .challenge-play:focus-visible {
+  background: transparent;
+  color: var(--soft-light);
+}
+
+.play-page button:focus-visible,
+.play-page summary:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
+}
+
+.play-page .challenge-play:disabled {
+  opacity: 0.55;
+  cursor: wait;
   transform: none;
 }
 
-.play-page .mode-selector button.is-selected {
-  border-color: var(--gold);
-  background: var(--secondary-dark);
+.play-page .round-cue {
+  min-height: 1.6rem;
+  margin: 0.75rem 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.play-page .keyboard-area.is-waiting {
+  opacity: 0.4;
+}
+
+.play-page .game-feedback {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 4rem;
+  padding: 0.75rem 0;
   color: var(--soft-light);
 }
 
-.play-page .mode-selector button.is-selected:hover,
-.play-page .mode-selector button.is-selected:focus-visible {
-  background: var(--secondary-dark);
-  color: var(--soft-light);
-}
-
-.play-page .play-actions {
-  display: inline-flex;
-  gap: 0.45rem;
-}
-
-.play-page .play-actions button {
-  min-height: 2.75rem;
+.play-page .game-feedback p {
   margin: 0;
-  padding: 0.55rem 0.8rem;
+  font-size: 0.85rem;
+}
+
+.play-page .feedback-symbol {
+  color: var(--gold);
+  font-size: 1.35rem;
+}
+
+.play-page .session-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  padding: 1rem 0;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.play-page .session-summary strong {
+  margin-left: 0.3rem;
+  color: var(--soft-light);
+}
+
+.play-page .session-summary a {
+  margin-left: auto;
+}
+
+.play-page .guest-status,
+.play-page .save-status {
+  min-height: 1.5rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.play-page .practice-options {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.play-page .practice-options summary {
+  width: fit-content;
+  min-height: 2.75rem;
+  padding: 0.5rem 0;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+
+.play-page .options-content {
+  margin: 0.5rem 0 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  background: rgba(26, 17, 16, 0.3);
+}
+
+.play-page .practice-modes {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.play-page .practice-modes legend {
+  float: none;
+  margin-bottom: 0.75rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.play-page .practice-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.play-page .practice-choice {
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr);
+  align-items: start;
+  gap: 0.6rem;
+  padding: 0.85rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 0.3rem;
+  cursor: pointer;
+}
+
+.play-page .practice-choice.is-selected {
+  border-color: var(--gold);
+  background: rgba(176, 141, 117, 0.12);
+}
+
+.play-page .practice-choice:focus-within {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.play-page .practice-choice input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0.2rem 0 0;
+  accent-color: var(--gold);
+}
+
+.play-page .options-content strong,
+.play-page .options-content small {
+  display: block;
+}
+
+.play-page .options-content strong {
+  color: var(--soft-light);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.play-page .options-content small {
+  margin-top: 0.2rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.play-page .option-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 4.5rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
 }
 
 .play-page .hard-mode-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  min-height: 2.75rem;
-  margin: 0;
-  color: var(--text);
-  font-size: 0.75rem;
-  white-space: nowrap;
+  cursor: pointer;
 }
 
 .play-page .hard-mode-toggle input {
+  appearance: none;
+  position: relative;
+  flex: 0 0 2.6rem;
+  width: 2.6rem;
+  height: 1.5rem;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--primary-dark);
+  cursor: pointer;
+}
+
+.play-page .hard-mode-toggle input::before {
+  position: absolute;
+  top: 0.2rem;
+  left: 0.2rem;
   width: 1rem;
   height: 1rem;
-  margin: 0;
-  accent-color: var(--gold);
+  border-radius: 50%;
+  background: var(--muted);
+  content: '';
+  transition: transform 0.15s ease;
+}
+
+.play-page .hard-mode-toggle input:checked {
+  border-color: var(--gold);
+  background: var(--gold);
+}
+
+.play-page .hard-mode-toggle input:checked::before {
+  background: var(--primary-dark);
+  transform: translateX(1.1rem);
+}
+
+.play-page .hard-mode-toggle input:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
+}
+
+.play-page .reference-pitch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.3rem;
+  font-size: 0.8rem;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.play-page .practice-modes:disabled,
+.play-page .options-content input:disabled,
+.play-page .reference-pitch:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.play-page .reference-pitch:disabled:hover {
+  background: transparent;
+  color: var(--gold);
+  transform: none;
+}
+
+.play-page .activity-panel {
+  padding: 1.25rem 0;
+}
+
+.play-page .activity-panel h2 {
+  font-size: 1.35rem;
+  color: var(--soft-light);
+}
+
+.play-page .activity-caption,
+.play-page .activity-empty {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.play-page .live-activity {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+}
+
+.play-page .live-activity li {
+  padding: 0.6rem 0 0.6rem 0.85rem;
+  border-left: 2px solid var(--line);
+  font-size: 0.8rem;
+}
+
+.play-page .activity-you {
+  color: var(--gold);
 }
 
 /* Arrange the white keys in one octave and layer black keys at each gap. */
@@ -195,179 +456,54 @@
   color: #fff;
 }
 
-.play-page .reference-pitch {
-  margin: 0.25rem 0.35rem 0.25rem 0;
-}
 
-.play-page .reference-pitch:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-
-.play-page .hard-mode-badge {
-  display: inline-block;
-  margin-top: 0.5rem;
-  padding: 0.15rem 0.5rem;
-  border: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 0.7rem;
-}
-
-.play-page .current-streak {
-  flex: 0 0 auto;
-  color: var(--gold-light);
-  font-size: 0.8rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.play-page .game-feedback .current-streak {
-  margin: 0;
-}
-
-.play-page .game-feedback {
+.play-page .piano-keyboard .pitch-class-key {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-top: 1rem;
-  padding: 0.7rem 0.85rem;
-  border-left: 2px solid var(--gold);
-  background: rgba(26, 17, 16, 0.22);
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 0.85rem;
 }
 
-.play-page .game-feedback p {
-  min-width: 0;
+.play-page .piano-keyboard .pitch-class-key:disabled {
+  cursor: default;
 }
 
-.play-page .game-feedback [aria-live='polite'] {
-  margin-top: 0;
+@media (max-width: 991px) {
+  .play-page .practice-layout {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+
+  .play-page .activity-panel {
+    border-top: 1px solid var(--line);
+  }
 }
 
-.play-page .attempt-count {
-  margin-top: 0.25rem;
-  font-size: 0.72rem;
-}
-
-/* Game feedback and activity: highlight results and space feed items. */
-.play-page [aria-live='polite'] {
-  margin-top: 1rem;
-  color: var(--gold-light);
-  font-weight: 600;
-}
-
-.play-page aside ul {
-  display: grid;
-  gap: 0.8rem;
-  padding-left: 1.2rem;
-}
-
-.play-page .activity-caption {
-  margin-bottom: 0.75rem;
-  font-size: 0.75rem;
-}
-
-.play-page .live-activity li {
-  padding: 0.55rem 0.65rem;
-  border-left: 2px solid var(--line);
-  background: rgba(26, 17, 16, 0.18);
-  font-size: 0.82rem;
-}
-
-.play-page .live-activity .activity-you {
-  border-left-color: var(--gold-light);
-  color: var(--soft-light);
-}
-
-@media (max-width: 380px) {
-  .play-page.container {
-    padding-right: 0.5rem;
-    padding-left: 0.5rem;
+@media (max-width: 575px) {
+  .play-page {
+    padding: 1.25rem 1rem 2rem;
   }
 
-  .play-page .luxury-panel {
-    padding: 1rem;
+  .play-page .practice-panel {
+    padding: 1.25rem 0.8rem 0.65rem;
   }
 
-  .play-page .control-toolbar {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 0.6rem;
-  }
-
-  .play-page .mode-selector {
-    grid-column: 1 / -1;
-    width: 100%;
-  }
-
-  .play-page .play-actions {
-    display: contents;
-  }
-
-  .play-page .play-actions button {
-    min-height: 2.75rem;
-    padding: 0.45rem;
-    font-size: 0.65rem;
-    letter-spacing: 0.04em;
-  }
-
-  .play-page .play-actions button:first-child {
-    grid-column: 1;
-  }
-
-  .play-page .play-actions button:last-child {
-    grid-column: 2;
-  }
-
-  .play-page .hard-mode-toggle {
-    grid-column: 1 / -1;
-    min-height: 2rem;
-  }
-
-  .play-page .game-feedback {
-    align-items: flex-start;
-  }
-
-  .play-page .current-streak {
-    font-size: 0.7rem;
+  .play-page .challenge-player {
+    padding-top: 1.2rem;
   }
 
   .play-page .piano-keyboard {
-    height: 10rem;
+    height: 11rem;
+    margin: 0.75rem 0;
   }
 
   .play-page .piano-keyboard > .sharp-flat-key {
-    width: 11%;
-    font-size: 0.6rem;
-  }
-}
-
-@media (min-width: 381px) and (max-width: 575.98px) {
-  .play-page .control-toolbar {
-    display: grid;
-    grid-template-columns: auto 1fr;
+    width: 10%;
+    min-width: 0;
+    font-size: 0.7rem;
   }
 
-  .play-page .mode-selector {
-    grid-column: 1 / -1;
-    width: 100%;
-  }
-
-  .play-page .mode-selector button {
-    min-width: 6rem;
-  }
-
-  .play-page .play-actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-column: 1 / -1;
-  }
-
-  .play-page .play-actions button {
-    min-height: 2.75rem;
-  }
-
-  .play-page .hard-mode-toggle {
-    grid-column: 1 / -1;
+  .play-page .session-summary {
+    gap: 0.6rem 1rem;
   }
 }

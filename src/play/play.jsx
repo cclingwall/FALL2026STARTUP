@@ -13,6 +13,9 @@ export function Play({ userName, onAuthChange }) {
     attemptCount,
     latestAttempt,
     flashingKey,
+    hasChallenge,
+    canGuess,
+    isPlaying,
     feedback,
     isSaving,
     saveMessage,
@@ -103,83 +106,117 @@ export function Play({ userName, onAuthChange }) {
     }
   }, [latestAttempt]);
 
-  return (
-    <main className="play-page container py-5">
-      <div className="row g-4">
-        <section className="col-12 col-xl-8 luxury-panel" aria-labelledby="trainer-heading">
-          <h2 id="trainer-heading">Ear Training Arena</h2>
+  const challengeName = gameMode === 'chords' ? 'chord' : 'note';
+  let playLabel = attemptCount > 0 ? `Next ${challengeName}` : `Play ${challengeName}`;
+  if (isPlaying) playLabel = 'Playing...';
+  else if (isSaving) playLabel = 'Saving...';
+  else if (hasChallenge) playLabel = `Replay ${challengeName}`;
 
-          {/* Game mode and tone playback controls */}
-          <section className="game-section" aria-labelledby="controls-heading">
-            <h3 id="controls-heading">Game Controls</h3>
-            <div className="control-toolbar">
-              <div className="mode-selector" role="group" aria-label="Game mode">
-                <button
-                  type="button"
-                  className={gameMode === 'single' ? 'is-selected' : ''}
-                  aria-pressed={gameMode === 'single'}
-                  onClick={() => handleGameModeChange('single')}
-                >
-                  Single
-                </button>
-                <button
-                  type="button"
-                  className={gameMode === 'chords' ? 'is-selected' : ''}
-                  aria-pressed={gameMode === 'chords'}
-                  onClick={() => handleGameModeChange('chords')}
-                >
-                  Chords
-                </button>
-              </div>
-              <div className="play-actions">
-                <button type="button" onClick={handlePlayChallenge} disabled={isSaving}>
-                  Play {gameMode === 'chords' ? 'Chord' : 'Note'}
-                </button>
+  return (
+    <main className="play-page container">
+      <div className="practice-layout">
+        <section className="practice-panel" aria-labelledby="trainer-heading">
+          <div className="practice-heading">
+            <h2 id="trainer-heading">Train your ear</h2>
+            <p>{gameMode === 'chords' ? 'Hear a chord. Choose its root note.' : 'Hear a note. Choose its key.'}</p>
+          </div>
+
+          <div className="challenge-player">
+            <button
+              className={hasChallenge ? 'challenge-play is-replay' : 'challenge-play'}
+              type="button"
+              onClick={handlePlayChallenge}
+              disabled={isPlaying || isSaving}
+            >
+              <span className="play-symbol" aria-hidden="true">{hasChallenge && !isPlaying ? <>&#8635;</> : <>&#9654;</>}</span>
+              <span>{playLabel}</span>
+            </button>
+            <p className="round-cue" role="status">
+              {canGuess ? 'Choose a key below, or replay the sound.' : isPlaying ? 'Listen to the sound.' : ' '}
+            </p>
+          </div>
+
+          <div className={canGuess || flashingKey ? 'keyboard-area' : 'keyboard-area is-waiting'}>
+            <PianoKeyboard flashingKey={flashingKey} onGuess={handleGuess} disabled={!canGuess} />
+          </div>
+          <div className="game-feedback" aria-live="polite">
+            {flashingKey && <span className="feedback-symbol" aria-hidden="true">{flashingKey.note === flashingKey.correctNote ? <>&#10003;</> : <>&#8594;</>}</span>}
+            {!hasChallenge && <p>{feedback}</p>}
+          </div>
+
+          <div className="session-summary">
+            <span>Streak <strong>{currentStreak}</strong></span>
+            <span>Guesses <strong>{attemptCount}</strong></span>
+            {userName && <Link to="/scores">View progress <span aria-hidden="true">&#8594;</span></Link>}
+          </div>
+          {userName ? (
+            <div className="save-status" role="status">{saveMessage}</div>
+          ) : (
+            <p className="guest-status">Guest practice. <Link to="/">Sign in to save progress</Link></p>
+          )}
+          {saveError && <p role="alert">{saveError}</p>}
+
+          <details className="practice-options">
+            <summary>Practice options</summary>
+            <div className="options-content">
+              <fieldset className="practice-modes" disabled={isPlaying || isSaving}>
+                <legend>Practice sound</legend>
+                <div className="practice-choices">
+                  <label className={`practice-choice ${gameMode === 'single' ? 'is-selected' : ''}`}>
+                    <input
+                      type="radio"
+                      name="game-mode"
+                      value="single"
+                      aria-label="Notes"
+                      checked={gameMode === 'single'}
+                      onChange={() => handleGameModeChange('single')}
+                    />
+                    <span><strong>Notes</strong><small>Identify one note.</small></span>
+                  </label>
+                  <label className={`practice-choice ${gameMode === 'chords' ? 'is-selected' : ''}`}>
+                    <input
+                      type="radio"
+                      name="game-mode"
+                      value="chords"
+                      aria-label="Chords"
+                      checked={gameMode === 'chords'}
+                      onChange={() => handleGameModeChange('chords')}
+                    />
+                    <span><strong>Chords</strong><small>Identify the root.</small></span>
+                  </label>
+                </div>
+              </fieldset>
+              <label className="option-row hard-mode-toggle">
+                <span><strong>Hard mode</strong><small>Practice without middle C.</small></span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  aria-label="Hard mode"
+                  checked={hardMode}
+                  disabled={isPlaying || isSaving}
+                  onChange={(event) => setHardMode(event.target.checked)}
+                />
+              </label>
+              <div className="option-row">
+                <span><strong>Middle C</strong><small>{hardMode ? 'Turn off hard mode to listen.' : 'Hear your reference pitch.'}</small></span>
                 <button
                   className="reference-pitch"
                   type="button"
+                  aria-label="Hear middle C"
                   onClick={handlePlayReference}
-                  disabled={hardMode}
-                  title={hardMode ? 'Reference Pitch Disabled in Hard Mode' : 'Play C4 at 261.63 Hz'}
+                  disabled={hardMode || isPlaying || isSaving}
                 >
-                  Play Reference C4
+                  <span aria-hidden="true">&#9654;</span> Listen
                 </button>
               </div>
-              <label className="hard-mode-toggle">
-                <input
-                  type="checkbox"
-                  checked={hardMode}
-                  onChange={(event) => setHardMode(event.target.checked)}
-                />
-                Hard Mode
-              </label>
             </div>
-            {hardMode && (
-              <span className="hard-mode-badge" role="status">
-                Reference pitch disabled
-              </span>
-            )}
-          </section>
-
-          {/* Piano-note guess buttons and result feedback area */}
-          <section className="game-section" aria-labelledby="guess-heading">
-            <h3 id="guess-heading">Which pitch class did you hear?</h3>
-            <PianoKeyboard flashingKey={flashingKey} onGuess={handleGuess} />
-            <div className="game-feedback">
-              <p aria-live="polite">{feedback}</p>
-              <span className="current-streak" aria-live="polite">Streak: {currentStreak}</span>
-            </div>
-            <p className="attempt-count">Attempts this session: {attemptCount}</p>
-            <p role="status">{saveMessage}</p>
-            {saveError && <p role="alert">{saveError}</p>}
-            {!isSaving && userName && saveMessage && <Link to="/scores">View saved stats</Link>}
-            {!userName && <p>Guest practice. <Link to="/">Log in to save results</Link></p>}
-          </section>
+          </details>
         </section>
 
-        <aside className="col-12 col-xl-4 luxury-panel" aria-labelledby="activity-heading">
-          <h2 id="activity-heading">Live Activity Feed</h2>
+        <aside className="activity-panel" aria-labelledby="activity-heading">
+          <h2 id="activity-heading">Live activity</h2>
           <p className="activity-caption" role="status">{connectionStatus}</p>
+          {liveActivity.length === 0 && <p className="activity-empty">Player milestones will appear here.</p>}
           <ul className="live-activity" aria-live="polite">
             {liveActivity.map((event) => (
               <li className={`activity-${event.type}`} key={event.id}>

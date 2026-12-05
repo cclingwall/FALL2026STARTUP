@@ -80,6 +80,9 @@ async function playTone(frequency, duration, waveform, volume = 0.2) {
   gain.connect(context.destination);
   oscillator.start(startTime);
   oscillator.stop(endTime);
+  return new Promise((resolve) => {
+    oscillator.onended = resolve;
+  });
 }
 
 // Play one note from C3 through B5; duration is measured in seconds.
