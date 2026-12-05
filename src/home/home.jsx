@@ -3,21 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import './home.css';
 import { endSession, submitCredentials } from '../utils/authService.js';
 
-const heroSlides = [
-  {
-    image: 'https://images.unsplash.com/photo-1507838153414-b4b713384a76?auto=format&fit=crop&w=1200&q=80',
-    alt: 'Warmly lit grand piano keys',
-    heading: 'Master Every Note',
-    description: 'Refine your ear in an atmosphere built for focused listening.'
-  },
-  {
-    image: 'https://images.unsplash.com/photo-1511379938547-c1f69419868d?auto=format&fit=crop&w=1200&q=80',
-    alt: 'Warm recording studio equipment',
-    heading: 'Listen With Precision',
-    description: 'Enter the studio and build your musical instinct one challenge at a time.'
-  }
-];
-
 async function fetchMusicTrivia(signal) {
   const response = await fetch(
     'https://the-trivia-api.com/v2/questions?categories=music&limit=1',
@@ -44,7 +29,6 @@ async function fetchMusicTrivia(signal) {
 export function Home({ userName, onAuthChange }) {
   const [usernameInput, setUsernameInput] = useState(userName || '');
   const [passwordInput, setPasswordInput] = useState('');
-  const [activeSlide, setActiveSlide] = useState(0);
   const [trivia, setTrivia] = useState(null);
   const [answerVisible, setAnswerVisible] = useState(false);
   const [triviaLoading, setTriviaLoading] = useState(true);
@@ -54,6 +38,7 @@ export function Home({ userName, onAuthChange }) {
   const [authPending, setAuthPending] = useState(false);
   const [authError, setAuthError] = useState('');
   const [authMessage, setAuthMessage] = useState('');
+  const [authMode, setAuthMode] = useState(null);
 
   // Fetch on mount and whenever Next Question or Try Again is clicked.
   useEffect(() => {
@@ -85,20 +70,11 @@ export function Home({ userName, onAuthChange }) {
     return () => controller.abort();
   }, [triviaRequest]);
 
-  // Rotate the hero slides every six seconds and stop the timer when Home unmounts.
-  useEffect(() => {
-    const intervalId = window.setInterval(() => {
-      setActiveSlide((currentSlide) => (currentSlide + 1) % heroSlides.length);
-    }, 6000);
-
-    return () => window.clearInterval(intervalId);
-  }, []);
-
   const handleSubmit = async (event) => {
     event.preventDefault();
     if (authPending) return;
 
-    const action = event.nativeEvent.submitter?.value === 'register' ? 'register' : 'login';
+    const action = authMode === 'register' ? 'register' : 'login';
     setAuthPending(true);
     setAuthError('');
     setAuthMessage('');
@@ -109,8 +85,10 @@ export function Home({ userName, onAuthChange }) {
 
       if (action === 'register') {
         setAuthMessage('Account created! You can now log in.');
+        setAuthMode('login');
       } else {
         onAuthChange(account.username);
+        setAuthMode(null);
       }
     } catch (error) {
       setAuthError(error.message);
@@ -138,171 +116,177 @@ export function Home({ userName, onAuthChange }) {
     }
   };
 
+  const selectAuthMode = (mode) => {
+    setAuthMode(mode);
+    setAuthError('');
+    setAuthMessage('');
+    setPasswordInput('');
+  };
+
   return (
-    <main className="home-page container py-5">
-      <p className="mb-3">
-        <a
-          href="https://github.com/cclingwall/FALL2026STARTUP"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Pitch Royale GitHub Repository
-        </a>
-      </p>
-      <div className="row g-4">
-        {/* Hero Carousel */}
-        <section
-          className="col-12 p-0 overflow-hidden carousel slide"
-          id="heroCarousel"
-          aria-label="Pitch Royale highlights"
-        >
-          <div className="carousel-inner">
-            {heroSlides.map((slide, index) => (
-              <div
-                className={`carousel-item ${activeSlide === index ? 'active' : ''}`}
-                key={slide.heading}
-              >
-                <img
-                  src={slide.image}
-                  alt={slide.alt}
-                  width="1200"
-                  height="400"
-                  style={{ height: '400px', objectFit: 'cover' }}
-                />
-                <div className="carousel-caption">
-                  <h2>{slide.heading}</h2>
-                  <p>{slide.description}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-          <button
-            className="carousel-control-prev"
-            type="button"
-            aria-label="Previous slide"
-            onClick={() =>
-              setActiveSlide((currentSlide) =>
-                (currentSlide - 1 + heroSlides.length) % heroSlides.length
-              )
-            }
-          >
-            <span className="carousel-control-prev-icon" aria-hidden="true"></span>
+    <main className="home-page container">
+      <section className="home-intro" aria-labelledby="purpose-heading">
+        <img
+          className="home-intro-image"
+          src="https://images.unsplash.com/photo-1507838153414-b4b713384a76?auto=format&fit=crop&w=1200&q=80"
+          alt=""
+          width="1200"
+          height="800"
+        />
+        <div className="home-intro-copy">
+          <h2 id="purpose-heading">Learn to recognize<br />notes by ear.</h2>
+          <p>Build a memory for middle C. Learn the distance between notes. Work toward naming a note just by hearing it.</p>
+          <button className="start-practice" type="button" onClick={() => navigate('/play')}>
+            <span aria-hidden="true">&#9654;</span> {userName ? 'Continue practicing' : 'Start practicing'}
           </button>
-          <button
-            className="carousel-control-next"
-            type="button"
-            aria-label="Next slide"
-            onClick={() =>
-              setActiveSlide((currentSlide) => (currentSlide + 1) % heroSlides.length)
-            }
-          >
-            <span className="carousel-control-next-icon" aria-hidden="true"></span>
-          </button>
-        </section>
+          {!userName && <p className="guest-invitation">Try a round as a guest. Save your progress with an account below.</p>}
+        </div>
+      </section>
 
-        {/* Login Panel */}
-        <section className="col-12 col-lg-6 d-flex" aria-labelledby="login-heading">
-          <div className="luxury-panel w-100">
-            <h2 id="login-heading">{userName ? 'Welcome' : 'Account Login'}</h2>
-            <div aria-live="polite">
-              {authPending && <p>Working...</p>}
-              {authMessage && <p>{authMessage}</p>}
-            </div>
-            {authError && <p role="alert">{authError}</p>}
-            {userName ? (
-              <div className="row g-3">
-                <p>Welcome to the stage, {userName}</p>
-                <button type="button" onClick={() => navigate('/play')}>
-                  Enter Ear Training Arena
-                </button>
-                <button type="button" onClick={handleLogout} disabled={authPending}>
-                  Logout
-                </button>
-              </div>
-            ) : (
-              <form className="row g-3" onSubmit={handleSubmit}>
-                <label htmlFor="username">Username</label>
-                <input
-                  type="text"
-                  id="username"
-                  name="username"
-                  autoComplete="username"
-                  disabled={authPending}
-                  value={usernameInput}
-                  onChange={(event) => setUsernameInput(event.target.value)}
-                  required
-                />
+      <ol className="learning-path" aria-label="Your path to note recognition">
+        <li>
+          <h3>Remember middle C</h3>
+          <p>Use C as an anchor you can recall.</p>
+        </li>
+        <li>
+          <h3>Learn intervals</h3>
+          <p>Recognize the distance between notes.</p>
+        </li>
+        <li>
+          <h3>Name notes unaided</h3>
+          <p>Practice identifying a note on its own.</p>
+        </li>
+      </ol>
 
-                <label htmlFor="password">Password</label>
-                <input
-                  type="password"
-                  id="password"
-                  name="password"
-                  autoComplete="current-password"
-                  disabled={authPending}
-                  value={passwordInput}
-                  onChange={(event) => setPasswordInput(event.target.value)}
-                  required
-                />
-
-                <button type="submit" value="login" disabled={authPending}>Login</button>
-                <button type="submit" value="register" disabled={authPending}>Create Account</button>
-              </form>
-            )}
+      <div className="home-extras">
+        <section className="account-section" aria-labelledby="login-heading">
+          <h2 id="login-heading">{userName ? 'Your account' : 'Save your progress'}</h2>
+          <p className="account-description">
+            {userName ? `Signed in as ${userName}.` : 'Keep your practice history and see how your ear improves.'}
+          </p>
+          <div aria-live="polite">
+            {authPending && <p>Working...</p>}
+            {authMessage && <p>{authMessage}</p>}
           </div>
-        </section>
-
-        {/* Trivia Panel */}
-        <section className="col-12 col-lg-6 d-flex" aria-labelledby="trivia-heading">
-          <div className="luxury-panel w-100">
-            <h2 id="trivia-heading">Music Trivia</h2>
-
-            <div aria-live="polite">
-              {triviaLoading && <p>Loading a music question...</p>}
-              {triviaError && <p role="alert">{triviaError}</p>}
-              {trivia && <p id="daily-trivia">{trivia.question}</p>}
+          {authError && <p role="alert">{authError}</p>}
+          {userName ? (
+            <div className="account-actions">
+              <button className="account-primary" type="button" onClick={() => navigate('/scores')}>
+                View progress <span aria-hidden="true">&#8594;</span>
+              </button>
+              <button className="text-button" type="button" onClick={handleLogout} disabled={authPending}>
+                Sign out
+              </button>
             </div>
-
-            {trivia && (
-              <>
+          ) : (
+            <>
+              <div className="account-actions" role="group" aria-label="Account action">
                 <button
+                  className={authMode !== 'register' ? 'account-primary' : ''}
                   type="button"
-                  aria-expanded={answerVisible}
-                  aria-controls="trivia-answer"
-                  onClick={() => setAnswerVisible((visible) => !visible)}
+                  aria-pressed={authMode === 'login'}
+                  aria-controls="account-form"
+                  onClick={() => selectAuthMode('login')}
+                  disabled={authPending}
                 >
-                  {answerVisible ? 'Hide Answer' : 'Reveal Answer'}
+                  Sign in
                 </button>
+                <button
+                  className={authMode === 'register' ? 'account-primary' : 'text-button'}
+                  type="button"
+                  aria-pressed={authMode === 'register'}
+                  aria-controls="account-form"
+                  onClick={() => selectAuthMode('register')}
+                  disabled={authPending}
+                >
+                  Create account
+                </button>
+              </div>
+              <div id="account-form">
+                {authMode && (
+                  <form className="account-form" onSubmit={handleSubmit} aria-label={authMode === 'register' ? 'Create account' : 'Sign in'}>
+                    <label htmlFor="username">Username</label>
+                    <input
+                      type="text"
+                      id="username"
+                      name="username"
+                      autoComplete="username"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      autoFocus
+                      disabled={authPending}
+                      value={usernameInput}
+                      onChange={(event) => setUsernameInput(event.target.value)}
+                      required
+                    />
+                    <label htmlFor="password">Password</label>
+                    <input
+                      type="password"
+                      id="password"
+                      name="password"
+                      autoComplete={authMode === 'register' ? 'new-password' : 'current-password'}
+                      disabled={authPending}
+                      value={passwordInput}
+                      onChange={(event) => setPasswordInput(event.target.value)}
+                      required
+                    />
+                    <div className="account-actions">
+                      <button className="account-primary" type="submit" disabled={authPending}>
+                        {authPending ? 'Working...' : authMode === 'register' ? 'Create account' : 'Sign in'}
+                      </button>
+                      <button className="text-button" type="button" onClick={() => selectAuthMode(null)} disabled={authPending}>
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </div>
+            </>
+          )}
+        </section>
 
-                <div id="trivia-answer" aria-live="polite">
-                  {answerVisible && (
-                    <p><strong>Answer:</strong> {trivia.answer}</p>
-                  )}
-                </div>
-              </>
+        <section className="trivia-section" aria-labelledby="trivia-heading">
+          <h2 id="trivia-heading">Music trivia</h2>
+          <div aria-live="polite">
+            {triviaLoading && <p>Loading a music question...</p>}
+            {triviaError && <p role="alert">{triviaError}</p>}
+            {trivia && <p className="trivia-question" id="daily-trivia">{trivia.question}</p>}
+          </div>
+          <div className="trivia-actions">
+            {trivia && (
+              <button
+                className="text-button"
+                type="button"
+                aria-expanded={answerVisible}
+                aria-controls="trivia-answer"
+                onClick={() => setAnswerVisible((visible) => !visible)}
+              >
+                {answerVisible ? 'Hide answer' : 'Reveal answer'}
+              </button>
             )}
-
             <button
+              className="text-button"
               type="button"
               disabled={triviaLoading}
               onClick={() => setTriviaRequest((current) => current + 1)}
             >
-              {triviaError ? 'Try Again' : 'Next Question'}
+              {triviaError ? 'Try again' : 'Next question'} <span aria-hidden="true">&#8594;</span>
             </button>
-
-            <p className="mt-3">
-              Questions provided by{' '}
-              <a
-                href="https://the-trivia-api.com/"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                The Trivia API
-              </a>
-            </p>
           </div>
+          <div id="trivia-answer" aria-live="polite">
+            {trivia && answerVisible && <p className="trivia-answer">{trivia.answer}</p>}
+          </div>
+          <p className="trivia-source">
+            Questions provided by{' '}
+            <a href="https://the-trivia-api.com/" target="_blank" rel="noopener noreferrer">The Trivia API</a>
+          </p>
         </section>
       </div>
+      <p className="project-source">
+        <a href="https://github.com/cclingwall/FALL2026STARTUP" target="_blank" rel="noopener noreferrer">
+          Pitch Royale GitHub Repository <span aria-hidden="true">&#8599;</span>
+        </a>
+      </p>
     </main>
   );
 }

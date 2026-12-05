@@ -1,86 +1,114 @@
-/* Home page carousel: image treatment, captions, and slide controls. */
-.home-page .carousel img {
-  margin-top: 0;
-  filter: brightness(0.48) saturate(0.8) sepia(0.16) contrast(1.08);
+.home-page {
+  padding-top: 2.5rem;
+  padding-bottom: 2.5rem;
 }
 
-.home-page .carousel-item {
+.home-page .home-intro {
   position: relative;
-  transition: transform 0.8s ease-in-out;
+  overflow: hidden;
+  padding: clamp(1.5rem, 5vw, 4rem);
+  border: 1px solid var(--line);
+  background: #1a1110;
 }
 
-.home-page .carousel-item::before {
+.home-page .home-intro-image {
   position: absolute;
-  z-index: 1;
+  inset: 0 0 0 auto;
+  width: 65%;
+  height: 100%;
+  opacity: 0.5;
+  object-position: center;
+}
+
+.home-page .home-intro::after {
+  position: absolute;
   inset: 0;
   content: '';
-  background: linear-gradient(90deg, rgba(26, 17, 16, 0.7), rgba(74, 14, 23, 0.3) 55%, rgba(26, 17, 16, 0.62));
+  background: linear-gradient(90deg, #1a1110 20%, rgba(26, 17, 16, 0.85) 50%, rgba(26, 17, 16, 0.15));
   pointer-events: none;
 }
 
-.home-page .carousel-caption {
-  z-index: 2;
-  right: 12%;
-  bottom: 50%;
-  left: 12%;
-  padding: 1.15rem 1.5rem;
-  border: 1px solid rgba(176, 141, 117, 0.55);
-  border-radius: 2px;
-  background: rgba(26, 17, 16, 0.78);
+.home-page .home-intro-copy {
+  position: relative;
+  z-index: 1;
+  max-width: 35rem;
+}
+
+.home-page #purpose-heading {
+  margin-bottom: 1.25rem;
   color: var(--soft-light);
-  text-shadow: 0 2px 8px rgba(26, 17, 16, 0.9);
-  transform: translateY(50%);
+  font-size: clamp(2rem, 4.5vw, 3.8rem);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
 }
 
-.home-page .carousel-caption h2,
-.home-page .carousel-caption p {
-  color: #fff4eb;
+.home-page .home-intro-copy > p {
+  max-width: 29rem;
+  color: var(--soft-light);
 }
 
-.home-page .carousel-caption h2 {
-  margin-bottom: 0.35rem;
-  color: #fff4eb;
-}
-
-.home-page .carousel-caption p {
-  font-weight: 600;
-  color: #f8efe7;
-}
-
-.home-page .carousel-control-prev,
-.home-page .carousel-control-next {
-  top: 50%;
-  bottom: auto;
-  width: 3.5rem;
-  height: 5rem;
-  border: 1px solid rgba(176, 141, 117, 0.5);
-  border-radius: 2px;
-  background: rgba(74, 14, 23, 0.82);
-  opacity: 0.9;
-  transform: translateY(-50%);
-  transition: background 0.4s ease, border-color 0.4s ease, opacity 0.4s ease;
-}
-
-.home-page .carousel-control-prev {
-  left: 1rem;
-}
-
-.home-page .carousel-control-next {
-  right: 1rem;
-}
-
-.home-page .carousel-control-prev:hover,
-.home-page .carousel-control-prev:focus-visible,
-.home-page .carousel-control-next:hover,
-.home-page .carousel-control-next:focus-visible {
+.home-page .start-practice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.6rem 0 0;
+  padding: 0.9rem 1.35rem;
   border-color: var(--soft-light);
-  background: rgba(176, 141, 117, 0.88);
-  opacity: 1;
+  background: var(--soft-light);
+  color: var(--primary-dark);
+  font-size: 0.9rem;
+  letter-spacing: normal;
+  text-transform: none;
 }
 
-.home-page .carousel-control-prev-icon,
-.home-page .carousel-control-next-icon {
-  filter: brightness(0) saturate(100%) invert(95%) sepia(7%) saturate(379%) hue-rotate(330deg) brightness(104%) contrast(93%);
+.home-page .start-practice:hover,
+.home-page .start-practice:focus-visible {
+  border-color: var(--gold);
+  background: var(--gold);
+}
+
+.home-page .start-practice:focus-visible {
+  outline: 2px solid var(--soft-light);
+  outline-offset: 4px;
+}
+
+.home-page .home-intro-copy > .guest-invitation {
+  margin: 0.85rem 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.home-page .learning-path {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin: 0;
+  padding: 1.75rem 0;
+  border-bottom: 1px solid var(--line);
+  list-style: none;
+}
+
+.home-page .learning-path li + li {
+  padding-left: 1.5rem;
+  border-left: 1px solid var(--line);
+}
+
+.home-page .learning-path h3 {
+  margin-bottom: 0.4rem;
+  color: var(--soft-light);
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+
+.home-page .learning-path p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.home-page .project-source {
+  margin: 1.25rem 0 0;
+  font-size: 0.8rem;
 }
 
 /* Login form: labels, fields, focus feedback, and full-width action. */
@@ -104,6 +132,7 @@
   background: rgba(26, 17, 16, 0.9);
   color: var(--text);
   font: inherit;
+  font-size: 1rem;
 }
 
 .home-page input:focus {
@@ -111,80 +140,231 @@
   box-shadow: 0 0 0 2px rgba(176, 141, 117, 0.26);
 }
 
-.home-page form button {
-  width: 100%;
-}
 
-.home-page form a {
-  align-self: center;
-  font-size: 0.8rem;
-}
-
-/* Bootstrap carousel overrides: preserve control alignment and appearance. */
-.home-page #heroCarousel .carousel-control-prev,
-.home-page #heroCarousel .carousel-control-next {
-  min-height: 0;
-  padding: 0;
-  border: 1px solid rgba(176, 141, 117, 0.5);
-  border-radius: 2px;
-  background: rgba(74, 14, 23, 0.82);
-  color: var(--soft-light);
-  transform: translateY(-50%);
-}
-
-.home-page #heroCarousel .carousel-control-prev:hover,
-.home-page #heroCarousel .carousel-control-prev:focus-visible,
-.home-page #heroCarousel .carousel-control-next:hover,
-.home-page #heroCarousel .carousel-control-next:focus-visible,
-.home-page #heroCarousel .carousel-control-prev:active,
-.home-page #heroCarousel .carousel-control-next:active {
-  border-color: var(--soft-light);
-  background: rgba(176, 141, 117, 0.88);
-  color: var(--primary-dark);
-  transform: translateY(-50%);
-}
-
-/* Entry overlay: prompt layout, keyboard focus, dismissal, and pulse motion. */
-.home-page #intro-overlay {
-  position: fixed;
-  z-index: 10;
-  inset: 0;
+.home-page .home-extras {
   display: grid;
-  place-items: center;
-  background: rgba(26, 17, 16, 0.98);
-  color: var(--gold-light);
-  cursor: pointer;
-  font-family: 'Playfair Display', serif;
-  font-size: clamp(1rem, 3vw, 1.5rem);
-  letter-spacing: 0.08em;
-  text-align: center;
-  text-transform: uppercase;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: clamp(2rem, 5vw, 4rem);
+  padding: 2.25rem 0;
+  border-bottom: 1px solid var(--line);
 }
 
-.home-page #intro-overlay span {
-  animation: pulse 2.2s ease-in-out infinite;
+.home-page .home-extras > section {
+  min-width: 0;
+  margin: 0;
 }
 
-.home-page #intro-overlay:focus-visible {
-  outline: 2px solid var(--gold-light);
-  outline-offset: -0.75rem;
+.home-page .account-section h2 {
+  margin-bottom: 0.6rem;
+  color: var(--soft-light);
+  font-size: 1.65rem;
 }
 
-.home-page #intro-overlay.is-dismissed {
-  opacity: 0;
-  pointer-events: none;
-  visibility: hidden;
-  transition: opacity 0.5s ease-out, visibility 0.5s ease-out;
+.home-page .account-description {
+  max-width: 26rem;
+  margin-bottom: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
 }
 
-@keyframes pulse {
-  0%,
-  100% {
-    opacity: 0.55;
-    transform: scale(0.98);
+.home-page .account-actions,
+.home-page .trivia-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin-top: 1rem;
+}
+
+.home-page .home-extras button {
+  min-height: 2.8rem;
+  font-size: 0.85rem;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.home-page .account-primary {
+  border-color: var(--soft-light);
+  background: var(--soft-light);
+  color: var(--primary-dark);
+}
+
+.home-page .account-primary:hover,
+.home-page .account-primary:focus-visible {
+  border-color: var(--gold);
+  background: var(--gold);
+}
+
+.home-page .text-button {
+  padding: 0.5rem 0.25rem;
+  border-color: transparent;
+  color: var(--soft-light);
+}
+
+.home-page .text-button:hover,
+.home-page .text-button:focus-visible {
+  background: transparent;
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: 0.3rem;
+  transform: none;
+}
+
+.home-page button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.home-page button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+  transform: none;
+}
+
+.home-page .account-form {
+  display: grid;
+  gap: 0.6rem;
+  max-width: 26rem;
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.home-page .account-form label:not(:first-child) {
+  margin-top: 0.5rem;
+}
+
+.home-page .account-form .account-actions {
+  margin-top: 0.5rem;
+}
+
+.home-page .trivia-section {
+  padding-left: clamp(1.5rem, 4vw, 3rem);
+  border-left: 1px solid var(--line);
+}
+
+.home-page .trivia-section h2 {
+  margin-bottom: 0.85rem;
+  color: var(--muted);
+  font-size: 1.1rem;
+}
+
+.home-page .trivia-question {
+  margin: 0;
+  color: var(--soft-light);
+  font-size: 0.95rem;
+  line-height: 1.65;
+}
+
+.home-page .trivia-actions {
+  margin-top: 0.75rem;
+}
+
+.home-page .trivia-answer {
+  margin: 0.65rem 0;
+  padding: 0.65rem 0.85rem;
+  border-left: 2px solid var(--gold);
+  background: rgba(26, 17, 16, 0.25);
+  overflow-wrap: anywhere;
+}
+
+.home-page .trivia-source {
+  margin: 0.75rem 0 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+@media (max-width: 767px) {
+  .home-page .home-extras {
+    grid-template-columns: 1fr;
+    gap: 1.75rem;
+    padding: 1.75rem 0;
   }
-  50% {
-    opacity: 1;
-    transform: scale(1.02);
+
+  .home-page .trivia-section {
+    padding: 1.5rem 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+}
+
+@media (max-width: 575px) {
+  .home-page {
+    padding: 1.25rem 1.25rem 2rem;
+  }
+
+  .home-page .home-intro {
+    padding: 1.65rem 1.25rem;
+  }
+
+  .home-page .home-intro-image {
+    width: 100%;
+    opacity: 0.25;
+  }
+
+  .home-page .home-intro-copy > p {
+    font-size: 0.9rem;
+    line-height: 1.65;
+  }
+
+  .home-page .home-intro-copy > .guest-invitation {
+    font-size: 0.75rem;
+  }
+
+  .home-page .start-practice {
+    justify-content: center;
+    width: 100%;
+    min-height: 3.1rem;
+    margin-top: 0.8rem;
+  }
+
+  .home-page .learning-path {
+    grid-template-columns: 1fr;
+    gap: 0;
+    padding: 1.75rem 0 1.75rem 0.25rem;
+  }
+
+  .home-page .learning-path li,
+  .home-page .learning-path li + li {
+    position: relative;
+    padding: 0 0 1.2rem 1.25rem;
+    border-left: 1px solid var(--line);
+  }
+
+  .home-page .learning-path li:last-child {
+    padding-bottom: 0;
+  }
+
+  .home-page .learning-path li::before {
+    position: absolute;
+    top: 0.55rem;
+    left: -3px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--gold);
+    content: '';
+  }
+
+  .home-page .learning-path h3 {
+    margin-bottom: 0.2rem;
+    font-size: 1.15rem;
+  }
+
+  .home-page .account-section h2 {
+    font-size: 1.5rem;
+  }
+
+  .home-page .account-actions > .account-primary {
+    flex: 1;
+  }
+
+  .home-page .account-form {
+    max-width: none;
+  }
+
+  .home-page .project-source {
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
   }
 }

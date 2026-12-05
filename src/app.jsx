@@ -10,21 +10,11 @@ import { Scores } from './scores/scores.jsx';
 
 export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  // Remember the overlay dismissal for this tab, including after refreshes.
-  const [introDismissed, setIntroDismissed] = useState(
-    () => sessionStorage.getItem('introDismissed') === 'true'
-  );
   
   const [userName, setUserName] = useState('');
   const [authLoading, setAuthLoading] = useState(true);
   const [authError, setAuthError] = useState('');
   const [sessionCheck, setSessionCheck] = useState(0);
-
-  // Hide the intro and save that choice for the rest of this tab's session.
-  const dismissIntro = () => {
-    sessionStorage.setItem('introDismissed', 'true');
-    setIntroDismissed(true);
-  };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -86,25 +76,6 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      {/* Intro Overlay */}
-      {!introDismissed && (
-        <div
-          id="intro-overlay"
-          role="button"
-          tabIndex={0}
-          aria-label="Click anywhere to begin"
-          onClick={dismissIntro}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              dismissIntro();
-            }
-          }}
-        >
-          <span>Click anywhere to begin</span>
-        </div>
-      )}
-
       {/* Semantic Header */}
       <header className="d-flex justify-content-between align-items-center px-4 py-3">
         <button
@@ -121,7 +92,8 @@ export default function App() {
           <NavLink to="/" onClick={closeSidebar}>Pitch Royale</NavLink>
         </h1>
         <div className="user-status">
-          <span>Logged in as: {userName || 'Guest'}</span>
+          <span className="user-status-label">Logged in as</span>
+          <span className="user-name">{userName || 'Guest'}</span>
           {/* Use the user's first letter as the avatar label. */}
           <span className="user-avatar" aria-hidden="true">
             {(userName || 'Guest').charAt(0).toUpperCase()}
