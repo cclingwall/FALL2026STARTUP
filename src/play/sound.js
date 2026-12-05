@@ -34,10 +34,6 @@ function getFrequency(noteName) {
   return noteFrequencies[noteName];
 }
 
-export function getNoteFrequency(noteName) {
-  return getFrequency(noteName);
-}
-
 function validateDuration(duration) {
   if (!Number.isFinite(duration) || duration <= 0) {
     throw new Error('Note duration must be a positive number of seconds.');

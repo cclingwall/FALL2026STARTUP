@@ -2,20 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { noteFrequencies, playChord, playNote, playReferenceC } from './sound.js';
 import { submitAttempt } from '../utils/gameService.js';
 
-const semitoneMap = {
-  C: 0,
-  Db: 1,
-  D: 2,
-  Eb: 3,
-  E: 4,
-  F: 5,
-  Gb: 6,
-  G: 7,
-  Ab: 8,
-  A: 9,
-  Bb: 10,
-  B: 11
-};
 const playableNotes = Object.keys(noteFrequencies);
 
 function splitTargetNote(noteName) {
@@ -32,7 +18,8 @@ export function useGameSession(userName, onAuthChange) {
   const [hardMode, setHardMode] = useState(false);
   const [targetNote, setTargetNote] = useState(null);
   const [currentStreak, setCurrentStreak] = useState(0);
-  const [attemptEvents, setAttemptEvents] = useState([]);
+  const [attemptCount, setAttemptCount] = useState(0);
+  const [latestAttempt, setLatestAttempt] = useState(null);
   const [flashingKey, setFlashingKey] = useState(null);
   const [feedback, setFeedback] = useState('Choose a mode, then play a challenge.');
   const [isSaving, setIsSaving] = useState(false);
@@ -96,8 +83,6 @@ export function useGameSession(userName, onAuthChange) {
       targetOctave: targetNote.octave,
       guessedNote,
       isCorrect,
-      semitonesFromC: semitoneMap[targetNote.note],
-      errorSemitones: semitoneMap[guessedNote] - semitoneMap[targetNote.note],
       responseTimeMs,
       usedReferenceC: referenceUsed.current,
       streakAtAttempt: currentStreak
@@ -109,14 +94,14 @@ export function useGameSession(userName, onAuthChange) {
       : `Not quite. It was ${targetLabel}; your response took ${responseSeconds}s.`;
     // Consume the challenge synchronously so rapid clicks cannot submit it twice.
     toneStartTime.current = null;
-    setAttemptEvents((events) => [...events, attemptEvent]);
+    setAttemptCount((count) => count + 1);
+    setLatestAttempt(attemptEvent);
 
     setCurrentStreak(isCorrect ? currentStreak + 1 : 0);
     setFlashingKey({ note: guessedNote, result: isCorrect ? 'key-correct' : 'key-wrong' });
     window.clearTimeout(keyFlashTimeout.current);
     keyFlashTimeout.current = window.setTimeout(() => setFlashingKey(null), 700);
     setTargetNote(null);
-    toneStartTime.current = null;
     referenceUsed.current = false;
     setFeedback(resultMessage);
 
@@ -187,8 +172,8 @@ export function useGameSession(userName, onAuthChange) {
     hardMode,
     setHardMode,
     currentStreak,
-    attemptCount: attemptEvents.length,
-    attemptEvents,
+    attemptCount,
+    latestAttempt,
     flashingKey,
     feedback,
     isSaving,

@@ -11,7 +11,7 @@ export function Play({ userName, onAuthChange }) {
     setHardMode,
     currentStreak,
     attemptCount,
-    attemptEvents,
+    latestAttempt,
     flashingKey,
     feedback,
     isSaving,
@@ -78,7 +78,7 @@ export function Play({ userName, onAuthChange }) {
 
   // Show fast guesses and guest streaks immediately on this page.
   useEffect(() => {
-    const attempt = attemptEvents[attemptEvents.length - 1];
+    const attempt = latestAttempt;
     if (!attempt || !attempt.isCorrect) {
       return;
     }
@@ -101,7 +101,7 @@ export function Play({ userName, onAuthChange }) {
         ...events
       ].slice(0, 6));
     }
-  }, [attemptEvents]);
+  }, [latestAttempt]);
 
   return (
     <main className="play-page container py-5">
