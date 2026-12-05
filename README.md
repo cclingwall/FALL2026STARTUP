@@ -1,5 +1,5 @@
 ### Pitch Royale
-curtislingwall.click
+[Pitch Royale](https://startup.curtislingwall.click)
 
 [My Notes](docs/notes.md)
 
@@ -8,7 +8,7 @@ curtislingwall.click
 See [local setup and service deployment instructions](docs/deployment.md).
 Use `bash scripts/deployService.sh -n` to test and verify a deployment package
 locally. The service script deploys both Express and React; the old React script
-now forwards to it. Production deployment of the Startup DB update is pending.
+now forwards to it. See the deployment guide for the public WebSocket check.
 
 | Method | Endpoint | Login required | Purpose |
 | --- | --- | --- | --- |
@@ -53,7 +53,7 @@ sequenceDiagram
     participant Play as Play page
     participant Audio as Web Audio API
     participant Storage as Express service and MongoDB
-    participant Feed as Simulated activity feed
+    participant Feed as Live activity feed
     participant Scores as Scores page / mock AI Coach
 
     Player->>Play: Starts a note or chord challenge
@@ -62,7 +62,7 @@ sequenceDiagram
     Player->>Play: Selects a piano key guess
     Play->>Storage: POST /api/attempts with session cookie
     Play-->>Player: Shows answer feedback and streak
-    Play->>Feed: Adds local milestones and rotates mock peer events
+    Storage-->>Feed: Pushes a saved five-guess milestone over WebSocket
     Player->>Scores: Opens leaderboard and personal stats
     Scores->>Storage: GET /api/stats and /api/leaderboard
     Player->>Scores: Requests AI Coach analysis
@@ -75,7 +75,7 @@ Piano & Sound Player - Plays randomized single notes or chords across three octa
 
 Stats & Streak Tracking - Express calculates account statistics from attempts stored in MongoDB. Registration hashes passwords with bcrypt, and login uses an HttpOnly session cookie.
 
-Leaderboard & Notifications - Loads high streaks from the public backend leaderboard. A simulated activity feed mixes sample peer updates with the current player's milestones; it is not connected to a WebSocket server.
+Leaderboard & Notifications - Loads high streaks from the public backend leaderboard. The Play page shows live announcements when a signed-in player reaches five consecutive saved correct guesses.
 
 Music Trivia - Fetches music questions from The Trivia API; players click to reveal the answer.
 
@@ -91,7 +91,7 @@ Pitch Royale uses these technologies for gameplay, account access, and data stor
 - **Web Audio API** - A browser oscillator synthesizer plays single notes, major/minor chords, and reference C4 across a three-octave C3-B5 range.
 - **Service** - Node.js and Express serve the React build and provide authentication, attempts, personal statistics, and leaderboard endpoints. React fetches music trivia directly from a third-party API.
 - **DB/Login** - MongoDB Atlas stores attempts, accounts with bcrypt password hashes, and expiring sessions.
-- **WebSocket (mocked)** - The Play page simulates peer activity and displays local-player milestones. There is no WebSocket server or connection yet.
+- **WebSocket** - The Play page listens for streak announcements on `/ws`, shows connection status, and reconnects after an interruption.
 
 
 ## 🚀 Specification Deliverable
@@ -182,9 +182,9 @@ For this deliverable I did the following. I checked the box `[x]` and added a de
 
 For this deliverable I did the following. I checked the box `[x]` and added a description for things I completed.
 
-- [x] I completed the prerequisites for this deliverable (Simon deployed, GitHub link, Git commits) Simon is deployed...
-- [ ] **Backend listens for WebSocket connection** - I did not complete this part of the deliverable.
-- [ ] **Frontend makes WebSocket connection** - I did not complete this part of the deliverable.
-- [ ] **Data sent over WebSocket connection** - I did not complete this part of the deliverable.
-- [ ] **WebSocket data displayed** - I did not complete this part of the deliverable.
-- [ ] **Application is fully functional** - I did not complete this part of the deliverable.
+- [x] **Prerequisites** - [Simon is deployed](https://simon.curtislingwall.click), Pitch Royale links to GitHub, and the feature was developed across multiple commits.
+- [x] **Backend listens for WebSocket connections** - The `ws` server listens on `/ws` through the same HTTP server as Express.
+- [x] **Frontend makes a WebSocket connection** - The Play page uses the current site host and opens `ws://` locally or `wss://` over HTTPS.
+- [x] **Data sent over WebSocket** - The backend sends a `streak-milestone` event when a saved guess brings a signed-in player to five correct guesses in a row.
+- [x] **WebSocket data displayed** - Connected Play pages add the player's name and streak to the live activity feed without reloading.
+- [ ] **Application is fully functional** - The public deployment and two-window verification are pending. Follow the [deployment guide](docs/deployment.md).

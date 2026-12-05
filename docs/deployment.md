@@ -6,10 +6,10 @@ production dependencies. Run deployment commands in Git Bash on Windows.
 
 ## Local development
 
-Copy `service/dbConfig.example.json` to `service/dbConfig.json` and enter your
-Atlas database username, password, and cluster hostname. Pitch Royale uses the
-`pitch_royale` database in that cluster. Allow your local IP in Atlas, and keep
-the private configuration file out of Git.
+Create `service/dbConfig.json` with your Atlas `userName`, `password`, and
+cluster `hostname`. Pitch Royale uses the `pitch_royale` database in that
+cluster. Allow your local IP in Atlas, and keep the private configuration file
+out of Git.
 
 From the project root:
 
@@ -19,8 +19,9 @@ npm start
 ```
 
 In another terminal run `npm run dev` and open the Vite address. Vite forwards
-`/api` requests to Express on port 4000. For the production layout locally, run
-`npm run build`, then `npm start` and open `http://localhost:4000`.
+`/api` requests and `/ws` WebSocket connections to Express on port 4000. For the
+production layout locally, run `npm run build`, then `npm start` and open
+`http://localhost:4000`.
 
 Run backend integration checks with `node --test service/game.test.cjs`.
 
@@ -41,7 +42,8 @@ Run `npm ci` first if dependencies are not installed. Actual deployment uses
 The course Ubuntu server needs Node.js, npm, PM2, and tar. If Node is installed
 through nvm, the script loads `$HOME/.nvm/nvm.sh`. Confirm the active Node version
 on the server before deploying. The public HTTPS reverse proxy must route
-`startup.curtislingwall.click` to port 4000, including `/api` and page requests.
+`startup.curtislingwall.click` to port 4000, including page requests, `/api`, and
+WebSocket upgrades on `/ws`.
 This script does not edit the reverse proxy, install PM2, or configure PM2's
 machine startup service.
 
@@ -101,6 +103,14 @@ attempts survive restarts. Sessions continue until logout or expiration.
 4. Submit a game guess and confirm it appears on Scores.
 5. Verify trivia loading and click-to-reveal answers.
 6. Log out and confirm `/api/stats` returns 401.
+7. Open `/play` in a second browser window. Open DevTools and reload the page.
+   Under **Network → WS → /ws**, check for HTTP **101 Switching Protocols**.
+   The page should say **Live updates connected**.
+8. In the first window, sign in, make one wrong guess to reset the saved streak,
+   and then make five correct guesses in a row. In the second window, confirm
+   the feed shows the milestone without reloading. The WebSocket **Messages**
+   tab should show one `streak-milestone` event. A sixth correct guess should
+   leave the second window's feed unchanged.
 
 For troubleshooting, connect to the server and run `pm2 status` and
 `pm2 logs startup --lines 30 --nostream`. A 502 generally means the reverse
