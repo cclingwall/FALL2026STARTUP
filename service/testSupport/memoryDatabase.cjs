@@ -14,7 +14,11 @@ function memoryDatabase({ beforeWrite = () => {}, onCommit = () => {} } = {}) {
       if (!state.has(name)) state.set(name, []);
       return state.get(name);
     };
-    const matches = (row, filter) => Object.entries(filter).every(([key, value]) => row[key] === value);
+    const matches = (row, filter) => Object.entries(filter).every(([key, value]) => {
+      if (value && typeof value === 'object') return Object.entries(value).every(([op, bound]) =>
+        op === '$gte' ? row[key] >= bound : op === '$lte' ? row[key] <= bound : op === '$gt' ? row[key] > bound : false);
+      return row[key] === value;
+    });
     return {
       async createIndex() {},
       async findOne(filter, options) { return structuredClone(data(options).find(row => matches(row, filter)) ?? null); },
@@ -32,6 +36,8 @@ function memoryDatabase({ beforeWrite = () => {}, onCommit = () => {} } = {}) {
             });
             return cursor;
           },
+          limit(count) { result = result.slice(0, count); return cursor; },
+          project(fields) { result = result.map(row => Object.fromEntries(Object.keys(fields).filter(k => fields[k] && k in row).map(k => [k, row[k]]))); return cursor; },
           async *[Symbol.asyncIterator]() { yield* result; },
           async toArray() { return result; },
           async close() {}

@@ -23,7 +23,7 @@ test('real MongoDB migration, concurrent saves, deduplication, and transaction r
       const repeated = { ...base, requestId: randomUUID(), usedReferenceC: true };
       const results = await Promise.all(Array.from({ length: 8 }, () => store.saveAttempt(repeated)));
       assert.equal(results.filter(r => !r.duplicate).length, 1);
-      assert.equal(await db.collection('attempts').countDocuments(), 2);
+      assert.equal(await db.collection('attempts').countDocuments(), 1);
       await Promise.all(Array.from({ length: 8 }, () => store.saveAttempt({ ...base, requestId: randomUUID() })));
       assert.equal((await db.collection('playerScorecards').findOne({ _id: 'alice' })).attempts, 10);
       await migrateScorecards(db, client); // Compare stored cards against actual history.
@@ -31,7 +31,7 @@ test('real MongoDB migration, concurrent saves, deduplication, and transaction r
       // Force the daily write to fail after the raw answer and player writes.
       await db.command({ collMod: 'dailyScorecards', validator: { $jsonSchema: { required: ['forcedFailure'] } }, validationLevel: 'strict' });
       await assert.rejects(store.saveAttempt(fail));
-      assert.equal(await db.collection('attempts').countDocuments(), 10);
+      assert.equal(await db.collection('attempts').countDocuments(), 1);
       assert.equal((await db.collection('playerScorecards').findOne({ _id: 'alice' })).attempts, 10);
       await db.command({ collMod: 'dailyScorecards', validator: {} });
       await store.saveAttempt(fail);

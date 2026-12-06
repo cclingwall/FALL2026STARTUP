@@ -24,7 +24,7 @@ test('check is read-only, apply verifies history, and later startups skip all hi
   assert.equal(m.docs('playerScorecards')[0].attempts, 2);
   assert.equal(m.docs('dailyScorecards')[0].groups.single_unknown.attempts, 1);
   const scans = m.scanCount();
-  assert.deepEqual(await migrateScorecards(m.database, m.client, { apply: true }), { alreadyReady: true });
+  assert.deepEqual(await migrateScorecards(m.database, m.client, { apply: true }), { alreadyReady: true, storage: 'summaries' });
   assert.equal(m.scanCount(), scans);
   const store = createScorecardStore(m.database, m.client);
   await store.saveAttempt({ ...original, username: 'Alice', requestId: 'new_answer_0000001', timestamp: '2026-12-06T00:01:00Z', usedReferenceC: false });
@@ -66,17 +66,40 @@ test('ordinary startup only checks readiness and never scans raw answers', async
   assert.equal(m.scanCount(), scans);
 });
 
-test('equal request timestamps preserve save order when rebuilding from raw history', async () => {
+test('new saves only update summaries and keep bounded retry metadata', async () => {
   const m = memoryDatabase();
   await migrateScorecards(m.database, m.client, { apply: true });
   const store = createScorecardStore(m.database, m.client);
-  for (const [i, guessedNote] of ['C', 'F', 'C'].entries()) {
-    await store.saveAttempt({ ...original, username: 'Alice', guessedNote,
-      requestId: `same_clock_answer_${i}` });
+  for (let i = 0; i < 70; i++) {
+    await store.saveAttempt({ ...original, username: 'Alice', guessedNote: i % 2 ? 'F' : 'C', requestId: `summary_only_answer_${i}` });
   }
-  const stamps = m.docs('attempts').map(a => a.timestamp);
-  assert.equal(new Set(stamps).size, 3);
+  assert.equal(m.docs('attempts').length, 0);
+  assert.equal(m.docs('playerScorecards')[0].recentRequests.length, 64);
+  assert.equal(m.docs('playerScorecards')[0].attempts, 70);
   await migrateScorecards(m.database, m.client);
-  assert.equal(m.docs('playerScorecards')[0].bestStreak, 1);
-  assert.equal(m.docs('playerScorecards')[0].currentStreak, 1);
+  const stats = await store.getStats('alice', new Date('2026-12-06T12:00:00Z'));
+  assert.equal(stats.recentAttempts, 70);
+  assert.equal(stats.singleCorrect, 35);
+  assert.equal('recentRequests' in stats, false);
+  assert.equal(stats.groups.single_unknown.notes.C.mistakes.F, 35);
+  assert.equal((await store.getLeaderboard())[0].highestStreak, 1);
+});
+
+test('recent stats use exactly 30 UTC days and rankings are limited without retry metadata', async () => {
+  const m = memoryDatabase();
+  for (const date of ['2026-11-06', '2026-11-07', '2026-12-06', '2026-12-07']) {
+    m.docs('attempts').push({ ...original, _id: date, timestamp: `${date}T12:00:00.000Z` });
+  }
+  await migrateScorecards(m.database, m.client, { apply: true });
+  const store = createScorecardStore(m.database, m.client);
+  const stats = await store.getStats('alice', new Date('2026-12-06T22:00:00Z'));
+  assert.equal(stats.gamesPlayed, 4);
+  assert.equal(stats.recentAttempts, 2);
+  assert.deepEqual(stats.daily.map(d => d.date), ['2026-11-07', '2026-12-06']);
+  assert.equal((await store.getStats('bob')).recentAttempts, 0);
+  for (let i = 0; i < 40; i++) m.docs('playerScorecards').push({ _id: `player${i}`, username: `Player${i}`, bestStreak: i + 10, bestStreakDate: '2026-12-06', recentRequests: ['private'] });
+  const board = await store.getLeaderboard();
+  assert.equal(board.length, 25);
+  assert.equal(board[0].highestStreak, 49);
+  assert.deepEqual(Object.keys(board[0]).sort(), ['dateRecorded', 'highestStreak', 'name']);
 });

@@ -137,22 +137,22 @@ test('same request is counted once, conflicting reuse fails, and users stay isol
   const h = harness();
   assert.equal((await h.store.saveAttempt(request)).duplicate, false);
   assert.equal((await h.store.saveAttempt({ ...request, timestamp: '2026-12-06T00:00:00Z' })).duplicate, true);
-  assert.equal(h.docs('attempts').length, 1);
+  assert.equal(h.docs('attempts').length, 0);
   assert.equal(h.docs('dailyScorecards').length, 1);
   assert.equal(h.docs('playerScorecards')[0].attempts, 1);
   await assert.rejects(h.store.saveAttempt({ ...request, guessedNote: 'F' }), { status: 409 });
   await h.store.saveAttempt({ ...request, userKey: 'bob', username: 'Bob' });
-  assert.equal(h.docs('attempts').length, 2);
+  assert.equal(h.docs('attempts').length, 0);
   assert.equal(h.docs('playerScorecards').length, 2);
   assert.equal(h.ended(), 4);
 });
 
-test('failed writes roll back all three records, and a later retry succeeds', async () => {
-  for (const collection of ['attempts', 'playerScorecards', 'dailyScorecards']) {
+test('failed writes roll back both summary records, and a later retry succeeds', async () => {
+  for (const collection of ['playerScorecards', 'dailyScorecards']) {
     const h = harness();
     h.fail(collection);
     await assert.rejects(h.store.saveAttempt(request), /Injected write failure/);
-    for (const name of ['attempts', 'playerScorecards', 'dailyScorecards']) assert.equal(h.docs(name).length, 0);
+    for (const name of ['playerScorecards', 'dailyScorecards']) assert.equal(h.docs(name).length, 0);
     h.fail(null);
     await h.store.saveAttempt(request);
     assert.equal(h.docs('playerScorecards')[0].attempts, 1);
@@ -164,7 +164,7 @@ test('a retried transaction callback does not double-count', async () => {
   const h = harness();
   h.retry();
   await h.store.saveAttempt(request);
-  assert.equal(h.docs('attempts').length, 1);
+  assert.equal(h.docs('attempts').length, 0);
   assert.equal(h.docs('playerScorecards')[0].attempts, 1);
   assert.equal(h.docs('dailyScorecards')[0].attempts, 1);
 });
@@ -173,7 +173,7 @@ test('duplicate-key race retries the aborted transaction without losing the answ
   const h = harness();
   h.duplicateOnce();
   await h.store.saveAttempt(request);
-  assert.equal(h.docs('attempts').length, 1);
+  assert.equal(h.docs('attempts').length, 0);
   assert.equal(h.docs('playerScorecards')[0].attempts, 1);
   assert.equal(h.docs('dailyScorecards')[0].attempts, 1);
 });

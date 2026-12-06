@@ -8,7 +8,7 @@ const { parseEnv } = require('node:util');
 const bcrypt = require('bcryptjs');
 const cookieParser = require('cookie-parser');
 const { WebSocket, WebSocketServer } = require('ws');
-const { pitchClasses, supportedModes, octaveNumbers, calculateProfile } = require('./telemetry');
+const { pitchClasses, supportedModes, octaveNumbers } = require('./telemetry');
 
 const sessionDurationMs = 24 * 60 * 60 * 1000; // 24 hours
 const streakMilestone = 5;
@@ -16,7 +16,7 @@ const pendingAttempts = new Map();
 const geminiKeyPath = path.join(__dirname, '../keys/api_key.env');
 const coachInstructions = [
   'You are the Pitch Royale ear-training coach. The game asks players to identify a single note or the root of a chord.',
-  'Use only the supplied aggregate practice stats. Base observations on notes and octaves with attempts, and acknowledge small samples.',
+  'Use only the supplied aggregate stats from the last 30 UTC days. Compare notes within their practice mode and reference-use group, and acknowledge small samples. Unknown reference use must not be treated as unassisted. Do not claim trends not supported by these aggregates.',
   'In 2–4 sentences, point out a supported pattern and give one concrete listening drill. Use friendly plain text.',
 ].join(' ');
 
@@ -178,11 +178,6 @@ app.delete('/api/auth/logout', async (req, res) => {
   res.sendStatus(204);
 });
 
-// Identity comes from the session, not a username in the request body.
-function loadAttempts(filter) {
-  return app.locals.attemptsCollection.find(filter).sort({ timestamp: 1, _id: 1 }).toArray();
-}
-
 function broadcastStreakMilestone(username, timestamp, currentStreak) {
   const clients = app.locals.websocketServer?.clients;
   if (!clients?.size || currentStreak !== streakMilestone) return;
@@ -247,14 +242,13 @@ app.post('/api/attempts', requireAuth, async (req, res) => {
 
 app.get('/api/stats', requireAuth, async (req, res) => {
   const { userKey } = req.user;
-  const attempts = await loadAttempts({ userKey });
-  res.json(calculateProfile(attempts));
+  res.json(await app.locals.scorecardStore.getStats(userKey));
 });
 
 app.post('/api/coach', requireAuth, async (req, res) => {
-  const profile = calculateProfile(await loadAttempts({ userKey: req.user.userKey }));
-  if (profile.gamesPlayed === 0) {
-    return res.json({ insight: 'Play a few challenges first so I can suggest what to practice next.' });
+  const { daily, gamesPlayed, bestStreak, ...profile } = await app.locals.scorecardStore.getStats(req.user.userKey);
+  if (profile.recentAttempts === 0) {
+    return res.json({ insight: 'Play a few challenges so I can suggest what to practice next from your recent results.' });
   }
 
   try {
@@ -308,38 +302,7 @@ app.post('/api/coach', requireAuth, async (req, res) => {
 });
 
 app.get('/api/leaderboard', async (req, res) => {
-  const attemptsByPlayer = new Map();
-  for (const attempt of await loadAttempts({})) {
-    const { userKey } = attempt;
-    if (!attemptsByPlayer.has(userKey)) attemptsByPlayer.set(userKey, []);
-    attemptsByPlayer.get(userKey).push(attempt);
-  }
-
-  const scores = [];
-  for (const [userKey, attempts] of attemptsByPlayer) {
-    const profile = calculateProfile(attempts);
-    if (profile.bestStreak === 0) continue;
-
-    let streak = 0;
-    let dateRecorded = '';
-    for (const attempt of attempts) {
-      streak = attempt.isCorrect ? streak + 1 : 0;
-      if (streak === profile.bestStreak) {
-        dateRecorded = attempt.timestamp.slice(0, 10);
-        break;
-      }
-    }
-
-    // Earlier attempt records only stored the normalized username.
-    let name = attempts.find(attempt => attempt.username)?.username;
-    if (!name) {
-      const user = await app.locals.usersCollection.findOne({ _id: userKey }, { projection: { username: 1 } });
-      name = user?.username ?? userKey;
-    }
-    scores.push({ name, highestStreak: profile.bestStreak, dateRecorded });
-  }
-  scores.sort((a, b) => b.highestStreak - a.highestStreak || a.name.localeCompare(b.name));
-  res.json(scores);
+  res.json(await app.locals.scorecardStore.getLeaderboard());
 });
 
 app.use('/api', (req, res) => {
@@ -363,7 +326,6 @@ if (require.main === module) {
 
   connectDatabase()
     .then(async database => {
-      app.locals.attemptsCollection = database.collection('attempts');
       app.locals.usersCollection = database.collection('users');
       app.locals.sessionsCollection = database.collection('sessions');
       await app.locals.sessionsCollection.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });

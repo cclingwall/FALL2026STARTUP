@@ -48,7 +48,7 @@ export function Scores({ userName, onAuthChange }) {
   }, [userName, reload, onAuthChange]);
 
   const handleCoachAnalysis = async () => {
-    if (!profile || !profile.gamesPlayed || isAnalyzing) {
+    if (!profile || !profile.recentAttempts || isAnalyzing) {
       return;
     }
 
@@ -103,7 +103,7 @@ export function Scores({ userName, onAuthChange }) {
         </div>
         <div className="progress-chart-footer">
           <p>Daily accuracy · History coming soon</p>
-          {accuracy !== null && <p><strong>{accuracy}%</strong> overall · {total} saved answers · notes &amp; chords combined</p>}
+          {accuracy !== null && <p><strong>{accuracy}%</strong> recent accuracy · {total} answers in the last 30 days · notes &amp; chords combined</p>}
         </div>
       </section>
 
@@ -116,14 +116,14 @@ export function Scores({ userName, onAuthChange }) {
             {isAnalyzing ? <p>Looking at your saved practice...</p>
               : coachInsight ? <p>{coachInsight}</p>
               : <p>{!userName ? 'Sign in to get a recommendation based on your saved answers.'
-                : !profile || !profile.gamesPlayed ? 'Save a few answers first. Your coach needs practice to learn from.'
+                : !profile || !profile.recentAttempts ? 'Save a few answers first. Your coach needs practice to learn from.'
                 : 'Your next breakthrough might be one note away. Ask your coach where to focus.'}</p>}
           </div>
           {coachError && <p role="alert">{coachError}</p>}
-          <button type="button" onClick={handleCoachAnalysis} disabled={!profile?.gamesPlayed || isAnalyzing}>
+          <button type="button" onClick={handleCoachAnalysis} disabled={!profile?.recentAttempts || isAnalyzing}>
             {isAnalyzing ? 'Reviewing practice...' : 'Get my recommendation'}
           </button>
-          <p className="progress-footnote">Based on your saved lifetime results.</p>
+          <p className="progress-footnote">Based on your last 30 days of saved practice.</p>
         </section>
 
         <section className="progress-card practice-card" aria-labelledby="custom-heading">

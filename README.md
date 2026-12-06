@@ -212,3 +212,9 @@ Added daily note/confusion scorecards and small player streak records, a pure hi
 New answers now atomically update their original record, UTC daily note/confusion scorecard, and player streak record. Stable per-answer IDs prevent duplicate counting on the browser's single automatic network retry. Save responses and WebSocket milestones no longer reread full history.
 
 Deployment performs a one-time historical rebuild with the old service stopped and skips it after successful initialization. Ordinary startup checks migration readiness without rebuilding history. Added a read-only verification command, migration tests, and an opt-in real MongoDB transaction test. Chart/coach/leaderboard reads still use their existing endpoints until the next checkpoint. See [scorecard setup and verification](docs/scorecards.md).
+
+## Summary-only practice storage
+
+New answers update player and UTC daily note/confusion summaries without creating individual answer documents. Metrics and coaching query only the most recent 30 days; the leaderboard reads the top 25 player cards. A fixed list of 64 recent request hashes protects immediate retries without storing the answers.
+
+Deployment converts existing history once with writers stopped. Existing answers are left untouched, but no new individual answers are added. After conversion, summaries are the source of truth and must not be rebuilt from the now-incomplete legacy history. See [scorecard setup](docs/scorecards.md). Chart rendering and Explore mode remain upcoming.
