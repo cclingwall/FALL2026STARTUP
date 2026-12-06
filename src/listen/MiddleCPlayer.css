@@ -1,0 +1,91 @@
+.middle-c-player {
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  background: rgba(26, 17, 16, 0.3);
+}
+
+.middle-c-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.middle-c-heading h2 {
+  margin: 0;
+  color: var(--soft-light);
+  font-size: 1.3rem;
+}
+
+.middle-c-heading h2 span {
+  margin-left: 0.35rem;
+  color: var(--muted);
+  font: 0.7rem 'Montserrat', sans-serif;
+}
+
+.middle-c-power {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 0.75rem;
+}
+
+.middle-c-sounds {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 1rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.middle-c-sounds legend {
+  float: none;
+  margin-bottom: 0.6rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.middle-c-sounds label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.3rem;
+  cursor: pointer;
+  font-size: 0.8rem;
+}
+
+.middle-c-sounds .is-selected {
+  border-color: var(--gold);
+  background: rgba(176, 141, 117, 0.12);
+}
+
+.middle-c-sounds input {
+  margin: 0;
+  accent-color: var(--gold);
+}
+
+.middle-c-sounds label:focus-within {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.middle-c-player .middle-c-description {
+  margin: 1rem 0 0.35rem;
+  font-size: 0.85rem;
+}
+
+.middle-c-player .middle-c-status {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}

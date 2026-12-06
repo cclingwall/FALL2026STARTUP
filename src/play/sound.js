@@ -63,35 +63,6 @@ async function getReadyAudioContext() {
   return audioContext;
 }
 
-// Schedule a smooth envelope so each tone starts and stops without clicks.
-async function playTone(frequency, duration, waveform, volume = 0.2) {
-  validateDuration(duration);
-
-  const context = await getReadyAudioContext();
-  const oscillator = context.createOscillator();
-  const gain = context.createGain();
-  const startTime = context.currentTime;
-  const endTime = startTime + duration;
-  const attackTime = Math.min(0.02, duration / 3);
-  const releaseTime = Math.min(0.12, duration / 3);
-  const quietGain = 0.0001;
-
-  oscillator.type = waveform;
-  oscillator.frequency.setValueAtTime(frequency, startTime);
-  gain.gain.setValueAtTime(quietGain, startTime);
-  gain.gain.linearRampToValueAtTime(volume, startTime + attackTime);
-  gain.gain.setValueAtTime(volume, endTime - releaseTime);
-  gain.gain.linearRampToValueAtTime(quietGain, endTime);
-
-  oscillator.connect(gain);
-  gain.connect(context.destination);
-  oscillator.start(startTime);
-  oscillator.stop(endTime);
-  return new Promise((resolve) => {
-    oscillator.onended = resolve;
-  });
-}
-
 async function loadPianoSample(context, sample) {
   if (!pianoBuffers.has(sample.name)) {
     const loading = fetch(`/audio/piano/${sample.name}.mp3`, {
@@ -171,9 +142,4 @@ export function playChord(rootNote, quality = 'major', duration = 1, onStart) {
   ];
 
   return playPiano(chordFrequencies, duration, onStart);
-}
-
-// Play a sustained, clear C4 sine tone as a pitch reference.
-export function playReferenceC(duration = 1.5) {
-  return playTone(noteFrequencies.C4, duration, 'sine', 0.25);
 }

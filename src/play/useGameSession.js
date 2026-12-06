@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { noteFrequencies, playChord, playNote, playReferenceC } from './sound.js';
+import { noteFrequencies, playChord, playNote } from './sound.js';
 import { submitAttempt } from '../utils/gameService.js';
 
 const playableNotes = Object.keys(noteFrequencies);
@@ -13,9 +13,8 @@ function splitTargetNote(noteName) {
   return { note: match[1], octave: Number(match[2]) };
 }
 
-export function useGameSession(userName, onAuthChange) {
+export function useGameSession(userName, onAuthChange, referencePlaying = false) {
   const [gameMode, setGameMode] = useState('single');
-  const [hardMode, setHardMode] = useState(false);
   const [targetNote, setTargetNote] = useState(null);
   const [currentStreak, setCurrentStreak] = useState(0);
   const [attemptCount, setAttemptCount] = useState(0);
@@ -39,6 +38,10 @@ export function useGameSession(userName, onAuthChange) {
     };
   }, []);
 
+  useEffect(() => {
+    if (referencePlaying && targetNote) referenceUsed.current = true;
+  }, [referencePlaying, targetNote]);
+
   async function playAudio(playback) {
     playbackInProgress.current = true;
     setIsPlaying(true);
@@ -59,7 +62,7 @@ export function useGameSession(userName, onAuthChange) {
       const quality = gameMode === 'chords' ? (Math.random() < 0.5 ? 'major' : 'minor') : null;
       nextTarget = { ...splitTargetNote(selectedNote), quality };
       toneStartTime.current = null;
-      referenceUsed.current = false;
+      referenceUsed.current = referencePlaying;
       setTargetNote(nextTarget);
     }
     setFlashingKey(null);
@@ -96,7 +99,6 @@ export function useGameSession(userName, onAuthChange) {
       timestamp: new Date().toISOString(),
       isGuest: !userName,
       mode: gameMode,
-      hardMode,
       targetNote: targetNote.note,
       targetOctave: targetNote.octave,
       guessedNote,
@@ -153,23 +155,6 @@ export function useGameSession(userName, onAuthChange) {
     }
   };
 
-  // The reference pitch is unavailable in Hard Mode and is tracked per challenge.
-  const handlePlayReference = async () => {
-    if (hardMode || playbackInProgress.current || saveInProgress.current) {
-      return;
-    }
-
-    try {
-      if (targetNote && toneStartTime.current !== null) {
-        referenceUsed.current = true;
-      }
-      await playAudio(() => playReferenceC());
-      setFeedback('Reference pitch: C4 (261.63 Hz).');
-    } catch (error) {
-      setFeedback(`Could not play audio: ${error.message}`);
-    }
-  };
-
   // Changing modes cancels the active challenge and its timing data.
   const handleGameModeChange = (nextMode) => {
     if (playbackInProgress.current || saveInProgress.current) return;
@@ -187,8 +172,6 @@ export function useGameSession(userName, onAuthChange) {
 
   return {
     gameMode,
-    hardMode,
-    setHardMode,
     currentStreak,
     attemptCount,
     latestAttempt,
@@ -202,7 +185,6 @@ export function useGameSession(userName, onAuthChange) {
     saveError,
     handlePlayChallenge,
     handleGuess,
-    handlePlayReference,
     handleGameModeChange
   };
 }

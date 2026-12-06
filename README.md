@@ -188,3 +188,11 @@ For this deliverable I did the following. I checked the box `[x]` and added a de
 - [x] **Data sent over WebSocket** - The backend sends a `streak-milestone` event when a saved guess brings a signed-in player to five correct guesses in a row.
 - [x] **WebSocket data displayed** - Connected Play pages add the player's name and streak to the live activity feed without reloading.
 - [ ] **Application is fully functional** - The public deployment and two-window verification are pending. Follow the [deployment guide](docs/deployment.md).
+
+## Middle C listening tool
+
+- Added an independent Middle C player beside the game on desktop and below it on phones. It works for guests without starting a round.
+- An On/Off switch controls a continuous C4 sine loop or a repeating sampled piano C4. Starting, answering, and finishing game rounds leave the player running.
+- Moved listening controls into `src/listen` and removed the old one-shot reference button. Leaving the Play page stops playback.
+- Removed the Hard mode toggle and round-start restriction. Reference use is tracked locally per question; persistence of assisted/unaided attempts is a later step.
+- Verified production build, existing game test, playback state transitions, and desktop/320px/390px browser layouts. Actual phone screen-lock playback is pending.

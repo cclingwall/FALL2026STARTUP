@@ -182,3 +182,13 @@ endpoint and the WebSocket handshake both worked through the proxy, and six corr
 attempts delivered one `streak-milestone` event on the fifth saved guess.
 In Chrome DevTools, use Network → WS and select `/ws` to inspect the handshake
 and messages.
+
+### Independent Middle C playback
+
+The listening tool uses a native looping audio element, independent of the game audio context and question lifecycle. Sine mode plays a generated mono WAV with an integer number of cycles, avoiding a discontinuity at the loop boundary. At 48 kHz its frequency is approximately 261.630507 Hz. Piano mode reuses the attributed C4 recording.
+
+Audio play requests are asynchronous. Turning off or changing source invalidates older requests so a stale rejection cannot switch off a newer playback request. Pause/error events update the switch, and unmount cleanup stops the audio. No audio is downloaded until the user starts the tool.
+
+Browser verification covered both sources, source switching, playback during a completed guest round, and responsive layouts. Temporary state tests covered cancellation, failed playback, unmount cleanup, and reference-use tracking. Phone screen-lock behavior still needs real-device verification. The existing service payload does not yet persist assistance metadata.
+
+Removed the obsolete Hard mode toggle, its state, local attempt field, styles, and round-start restriction. The independent Middle C switch is now the only control for reference playback.

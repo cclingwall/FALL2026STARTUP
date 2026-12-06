@@ -1,14 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { MiddleCPlayer } from '../listen/MiddleCPlayer.jsx';
 import { PianoKeyboard } from './PianoKeyboard.jsx';
 import { useGameSession } from './useGameSession.js';
 import './play.css';
 
 export function Play({ userName, onAuthChange }) {
+  const [referencePlaying, setReferencePlaying] = useState(false);
   const {
     gameMode,
-    hardMode,
-    setHardMode,
     currentStreak,
     attemptCount,
     latestAttempt,
@@ -22,9 +22,8 @@ export function Play({ userName, onAuthChange }) {
     saveError,
     handlePlayChallenge,
     handleGuess,
-    handlePlayReference,
     handleGameModeChange
-  } = useGameSession(userName, onAuthChange);
+  } = useGameSession(userName, onAuthChange, referencePlaying);
   const [liveActivity, setLiveActivity] = useState([]);
   const [connectionStatus, setConnectionStatus] = useState('Connecting to live updates…');
 
@@ -186,45 +185,25 @@ export function Play({ userName, onAuthChange }) {
                   </label>
                 </div>
               </fieldset>
-              <label className="option-row hard-mode-toggle">
-                <span><strong>Hard mode</strong><small>Practice without middle C.</small></span>
-                <input
-                  type="checkbox"
-                  role="switch"
-                  aria-label="Hard mode"
-                  checked={hardMode}
-                  disabled={isPlaying || isSaving}
-                  onChange={(event) => setHardMode(event.target.checked)}
-                />
-              </label>
-              <div className="option-row">
-                <span><strong>Middle C</strong><small>{hardMode ? 'Turn off hard mode to listen.' : 'Hear your reference pitch.'}</small></span>
-                <button
-                  className="reference-pitch"
-                  type="button"
-                  aria-label="Hear middle C"
-                  onClick={handlePlayReference}
-                  disabled={hardMode || isPlaying || isSaving}
-                >
-                  <span aria-hidden="true">&#9654;</span> Listen
-                </button>
-              </div>
             </div>
           </details>
         </section>
 
-        <aside className="activity-panel" aria-labelledby="activity-heading">
-          <h2 id="activity-heading">Live activity</h2>
-          <p className="activity-caption" role="status">{connectionStatus}</p>
-          {liveActivity.length === 0 && <p className="activity-empty">Player milestones will appear here.</p>}
-          <ul className="live-activity" aria-live="polite">
-            {liveActivity.map((event) => (
-              <li className={`activity-${event.type}`} key={event.id}>
-                {event.message}
-              </li>
-            ))}
-          </ul>
-        </aside>
+        <div className="practice-sidebar">
+          <MiddleCPlayer onPlaybackChange={setReferencePlaying} />
+          <aside className="activity-panel" aria-labelledby="activity-heading">
+            <h2 id="activity-heading">Live activity</h2>
+            <p className="activity-caption" role="status">{connectionStatus}</p>
+            {liveActivity.length === 0 && <p className="activity-empty">Player milestones will appear here.</p>}
+            <ul className="live-activity" aria-live="polite">
+              {liveActivity.map((event) => (
+                <li className={`activity-${event.type}`} key={event.id}>
+                  {event.message}
+                </li>
+              ))}
+            </ul>
+          </aside>
+        </div>
       </div>
     </main>
   );
