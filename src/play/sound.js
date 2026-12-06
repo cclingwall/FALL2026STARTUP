@@ -26,6 +26,13 @@ export const noteFrequencies = Object.fromEntries(
 );
 
 let audioContext;
+const pianoBuffers = new Map();
+const pianoSamples = [3, 4, 5, 6].flatMap((octave) =>
+  ['C', 'Eb', 'Gb', 'A'].map((note) => ({
+    name: `${note}${octave}`,
+    frequency: octaveFourFrequencies[note] * 2 ** (octave - 4)
+  }))
+).filter((sample) => sample.frequency <= octaveFourFrequencies.Gb * 4);
 
 function getFrequency(noteName) {
   if (!Object.prototype.hasOwnProperty.call(noteFrequencies, noteName)) {
@@ -85,13 +92,70 @@ async function playTone(frequency, duration, waveform, volume = 0.2) {
   });
 }
 
-// Play one note from C3 through B5; duration is measured in seconds.
-export function playNote(noteName, duration = 1) {
-  return playTone(getFrequency(noteName), duration, 'triangle');
+async function loadPianoSample(context, sample) {
+  if (!pianoBuffers.has(sample.name)) {
+    const loading = fetch(`/audio/piano/${sample.name}.mp3`, {
+      signal: AbortSignal.timeout(15000)
+    }).then(async (response) => {
+      if (!response.ok) throw new Error('Piano recording unavailable.');
+      return context.decodeAudioData(await response.arrayBuffer());
+    }).catch(() => {
+      // A failed download can be retried by pressing play again.
+      pianoBuffers.delete(sample.name);
+      throw new Error('Could not load the piano sound. Please try again.');
+    });
+    pianoBuffers.set(sample.name, loading);
+  }
+  return pianoBuffers.get(sample.name);
+}
+
+async function playPiano(frequencies, duration, onStart) {
+  validateDuration(duration);
+  const context = await getReadyAudioContext();
+  const samples = frequencies.map((frequency) => pianoSamples.reduce((nearest, candidate) => {
+    const distance = Math.abs(Math.log2(frequency / candidate.frequency));
+    const nearestDistance = Math.abs(Math.log2(frequency / nearest.frequency));
+    return distance < nearestDistance ? candidate : nearest;
+  }));
+  const buffers = await Promise.all(samples.map((sample) => loadPianoSample(context, sample)));
+  const startTime = context.currentTime + 0.01;
+  const endTime = startTime + duration;
+  const releaseTime = Math.min(0.12, duration / 3);
+  const volume = 0.7 / frequencies.length;
+
+  const finished = buffers.map((buffer, index) => {
+    const source = context.createBufferSource();
+    const gain = context.createGain();
+    source.buffer = buffer;
+    source.playbackRate.setValueAtTime(frequencies[index] / samples[index].frequency, startTime);
+    gain.gain.setValueAtTime(volume, startTime);
+    gain.gain.setValueAtTime(volume, endTime - releaseTime);
+    gain.gain.linearRampToValueAtTime(0, endTime);
+    source.connect(gain);
+    gain.connect(context.destination);
+
+    const ended = new Promise((resolve) => {
+      source.onended = () => {
+        source.disconnect();
+        gain.disconnect();
+        resolve();
+      };
+    });
+    source.start(startTime);
+    source.stop(endTime);
+    return ended;
+  });
+  onStart?.();
+  await Promise.all(finished);
+}
+
+// Nearby piano recordings are shifted by at most one semitone for game notes.
+export function playNote(noteName, duration = 1, onStart) {
+  return playPiano([getFrequency(noteName)], duration, onStart);
 }
 
 // Play a major or minor triad using the requested note as its root.
-export function playChord(rootNote, quality = 'major', duration = 1) {
+export function playChord(rootNote, quality = 'major', duration = 1, onStart) {
   const rootFrequency = getFrequency(rootNote);
   validateDuration(duration);
 
@@ -106,9 +170,7 @@ export function playChord(rootNote, quality = 'major', duration = 1) {
     rootFrequency * 2 ** (7 / 12)
   ];
 
-  return Promise.all(
-    chordFrequencies.map((frequency) => playTone(frequency, duration, 'triangle', 0.12))
-  );
+  return playPiano(chordFrequencies, duration, onStart);
 }
 
 // Play a sustained, clear C4 sine tone as a pitch reference.

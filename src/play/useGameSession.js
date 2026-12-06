@@ -58,7 +58,7 @@ export function useGameSession(userName, onAuthChange) {
       const selectedNote = playableNotes[Math.floor(Math.random() * playableNotes.length)];
       const quality = gameMode === 'chords' ? (Math.random() < 0.5 ? 'major' : 'minor') : null;
       nextTarget = { ...splitTargetNote(selectedNote), quality };
-      toneStartTime.current = Date.now();
+      toneStartTime.current = null;
       referenceUsed.current = false;
       setTargetNote(nextTarget);
     }
@@ -67,10 +67,13 @@ export function useGameSession(userName, onAuthChange) {
 
     try {
       const note = `${nextTarget.note}${nextTarget.octave}`;
+      const recordStart = () => {
+        if (!targetNote) toneStartTime.current = Date.now();
+      };
       if (nextTarget.quality) {
-        await playAudio(() => playChord(note, nextTarget.quality));
+        await playAudio(() => playChord(note, nextTarget.quality, 1, recordStart));
       } else {
-        await playAudio(() => playNote(note));
+        await playAudio(() => playNote(note, 1, recordStart));
       }
     } catch (error) {
       setTargetNote(null);

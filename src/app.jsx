@@ -161,6 +161,7 @@ export default function App() {
       {/* Global Footer */}
       <footer>
         <p>Created by Curtis Lingwall</p>
+        <p><a href="/audio/piano/ATTRIBUTION.txt" target="_blank" rel="noopener noreferrer">Piano recordings by Alexander Holm</a></p>
       </footer>
     </BrowserRouter>
   );
