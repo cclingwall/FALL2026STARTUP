@@ -4,7 +4,7 @@ async function requestGame(path, options = {}) {
     response = await fetch(path, options);
   } catch (error) {
     if (error.name === 'AbortError') throw error;
-    throw new Error('Could not reach the game service. Please check your connection.');
+    throw Object.assign(new Error('Could not reach the game service. Please check your connection.'), { code: 'NETWORK' });
   }
   if (response.status === 401) {
     const error = new Error('Your session expired. Log in again to access saved results.');
@@ -12,18 +12,27 @@ async function requestGame(path, options = {}) {
     throw error;
   }
   const data = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(data?.message || 'The game service could not complete the request.');
+  if (!response.ok) throw Object.assign(new Error(data?.message || 'The game service could not complete the request.'), { status: response.status });
   if (!data) throw new Error('The game service returned an invalid response.');
   return data;
 }
 
-export function submitAttempt(attempt) {
-  const { mode, targetNote, guessedNote, targetOctave, responseTimeMs } = attempt;
-  return requestGame('/api/attempts', {
+export async function submitAttempt(attempt) {
+  const { mode, targetNote, guessedNote, targetOctave, responseTimeMs, usedReferenceC } = attempt;
+  // Reuse one ID/body for both network attempts, even if the first response was lost.
+  const requestId = attempt.requestId ?? crypto.randomUUID();
+  const options = {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ mode, targetNote, guessedNote, targetOctave, responseTimeMs }),
-  });
+    body: JSON.stringify({ requestId, mode, targetNote, guessedNote, targetOctave, responseTimeMs, usedReferenceC }),
+  };
+  try {
+    return await requestGame('/api/attempts', options);
+  } catch (error) {
+    if (error.code !== 'NETWORK' && error.status !== 503) throw error;
+    await new Promise(resolve => setTimeout(resolve, 350));
+    return requestGame('/api/attempts', options);
+  }
 }
 
 export const fetchPlayerStats = (signal) => requestGame('/api/stats', { signal });

@@ -206,3 +206,9 @@ This frontend preview preserves the existing stats, coaching, and leaderboard AP
 ## Scorecard foundation
 
 Added daily note/confusion scorecards and small player streak records, a pure historical rebuild function, and a transactional save helper with stable-request deduplication. Existing APIs still use the original calculations. Live migration, browser request IDs, and summary-backed chart/coach/leaderboard endpoints are next. See [scorecard notes](docs/scorecards.md).
+
+## Scorecard save-path activation
+
+New answers now atomically update their original record, UTC daily note/confusion scorecard, and player streak record. Stable per-answer IDs prevent duplicate counting on the browser's single automatic network retry. Save responses and WebSocket milestones no longer reread full history.
+
+Deployment performs a one-time historical rebuild with the old service stopped and skips it after successful initialization. Ordinary startup checks migration readiness without rebuilding history. Added a read-only verification command, migration tests, and an opt-in real MongoDB transaction test. Chart/coach/leaderboard reads still use their existing endpoints until the next checkpoint. See [scorecard setup and verification](docs/scorecards.md).

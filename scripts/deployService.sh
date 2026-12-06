@@ -37,7 +37,7 @@ if [[ "$check_only" == true ]]; then
 else
   npm ci --no-audit --no-fund
 fi
-node --test service/game.test.cjs
+node --test service/game.test.cjs service/scorecards.test.cjs service/scorecardMigration.test.cjs service/gameService.test.cjs service/scorecards.mongo.test.cjs
 npm run build
 
 package_dir="$(mktemp -d)"
@@ -45,7 +45,7 @@ archive="$package_dir/startup.tgz"
 cleanup() { rm -f -- "$archive"; rmdir -- "$package_dir"; }
 trap cleanup EXIT
 # Explicitly include runtime files; never include the SSH key or local modules.
-tar -czf "$archive" package.json package-lock.json ecosystem.config.js service/index.js service/database.js service/telemetry.js dist
+tar -czf "$archive" package.json package-lock.json ecosystem.config.js service/index.js service/database.js service/telemetry.js service/scorecards.js service/scorecardStore.js service/scorecardMigration.js service/migrateScorecards.js dist
 tar -tzf "$archive"
 if [[ "$check_only" == true ]]; then
   printf 'Local checks passed. Package verified; no server connection was made.\n'
@@ -76,6 +76,8 @@ tar -xzf .incoming.tgz
 npm ci --omit=dev --no-audit --no-fund
 # Recreate this named process so an old course placeholder cannot retain its entry point.
 if pm2 describe startup >/dev/null 2>&1; then pm2 delete startup; fi
+# Stop any local development server sharing Atlas before the first migration.
+node service/migrateScorecards.js --apply
 pm2 start ecosystem.config.js --only startup
 
 healthy=false

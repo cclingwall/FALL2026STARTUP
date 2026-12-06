@@ -202,3 +202,9 @@ A daily accuracy chart needs actual dated results; a lifetime percentage cannot 
 Daily counts preserve changes in note accuracy and confusion over time without rereading every answer on normal requests after activation. Keep notes/chords and reference assisted/unassisted/unknown separate. UTC dates give stable day boundaries. Player records hold current/best streaks for future leaderboard reads.
 
 The new storage helper uses one transaction for the answer and both summary records, with a stable per-answer request ID to avoid double-counting retries. Its tests simulate rollback and retries; real Atlas concurrency checks and historical backfill are required before activation. The API has not been switched yet.
+
+### Scorecard save-path activation
+
+Connect scorecard writes only after historical totals have been built. Deployment does this after stopping the old service and before starting the new one. Local development servers sharing Atlas must also be stopped during the initial migration. A ready marker written last makes interrupted migrations rerunnable; raw answers remain intact. New saves use transactions and stable request IDs, and reference use now travels to the server. A duplicate request must not rebroadcast its streak milestone.
+
+The deployment script explicitly lists runtime files, so new service modules must be added to its archive. Automated local checks cover API saves without history reads, retry ID reuse, migration verification and interruption, and duplicate milestones. Actual Atlas verification could not complete because the connection timed out in this environment. Run the documented read-only check and opt-in disposable-database MongoDB test where Atlas is accessible. Summary-backed chart, coach, and leaderboard reads are next.

@@ -1,5 +1,5 @@
 const express = require('express');
-const { createHash, randomBytes } = require('node:crypto');
+const { createHash, randomBytes, randomUUID } = require('node:crypto');
 const app = express();
 const port = 4000;
 const path = require('node:path');
@@ -183,13 +183,9 @@ function loadAttempts(filter) {
   return app.locals.attemptsCollection.find(filter).sort({ timestamp: 1, _id: 1 }).toArray();
 }
 
-function broadcastStreakMilestone(username, timestamp, attempts) {
+function broadcastStreakMilestone(username, timestamp, currentStreak) {
   const clients = app.locals.websocketServer?.clients;
-  if (!clients?.size || attempts.length < streakMilestone) return;
-
-  const streak = attempts.slice(-streakMilestone);
-  const precedingAttempt = attempts.at(-streakMilestone - 1);
-  if (precedingAttempt?.isCorrect || !streak.every(attempt => attempt.isCorrect)) return;
+  if (!clients?.size || currentStreak !== streakMilestone) return;
 
   const message = JSON.stringify({ type: 'streak-milestone', username, streak: streakMilestone, timestamp });
   for (const client of clients) {
@@ -202,7 +198,7 @@ function broadcastStreakMilestone(username, timestamp, attempts) {
 }
 
 app.post('/api/attempts', requireAuth, async (req, res) => {
-  const { mode, targetNote, guessedNote, targetOctave, responseTimeMs } = req.body ?? {};
+  const { mode, targetNote, guessedNote, targetOctave, responseTimeMs, requestId, usedReferenceC } = req.body ?? {};
 
   if (
     !supportedModes.includes(mode) ||
@@ -210,7 +206,9 @@ app.post('/api/attempts', requireAuth, async (req, res) => {
     !pitchClasses.includes(guessedNote) ||
     !octaveNumbers.includes(targetOctave) ||
     !Number.isFinite(responseTimeMs) ||
-    responseTimeMs < 0
+    responseTimeMs < 0 ||
+    (requestId !== undefined && (typeof requestId !== 'string' || !/^[a-zA-Z0-9_-]{16,80}$/.test(requestId))) ||
+    (usedReferenceC !== undefined && typeof usedReferenceC !== 'boolean')
   ) {
     return res.status(400).json({ message: 'Invalid game attempt.' });
   }
@@ -219,23 +217,24 @@ app.post('/api/attempts', requireAuth, async (req, res) => {
   // Finish each player's save and streak check before processing their next guess.
   const previous = pendingAttempts.get(userKey) ?? Promise.resolve();
   const pending = previous.catch(() => {}).then(async () => {
-    const attempt = {
-      mode, targetNote, guessedNote, targetOctave, responseTimeMs,
-      isCorrect: targetNote === guessedNote,
-      timestamp: new Date().toISOString(),
-    };
-
+    const timestamp = new Date().toISOString();
     try {
-      await app.locals.attemptsCollection.insertOne({ userKey, username, ...attempt });
-    } catch {
-      console.error('Could not save game attempt to MongoDB.');
-      return res.status(503).json({ message: 'Could not save your game attempt.' });
+      const result = await app.locals.scorecardStore.saveAttempt({
+        userKey, username, requestId: requestId ?? randomUUID(),
+        mode, targetNote, guessedNote, targetOctave, responseTimeMs, timestamp,
+        ...(usedReferenceC !== undefined && { usedReferenceC }),
+      });
+      if (!result.duplicate) broadcastStreakMilestone(username, result.timestamp, result.player.currentStreak);
+      // The Play page only needs a save confirmation and lifetime attempt count.
+      res.status(result.duplicate ? 200 : 201).json({
+        duplicate: result.duplicate,
+        profile: { gamesPlayed: result.player.attempts, bestStreak: result.player.bestStreak }
+      });
+    } catch (error) {
+      if (error.status === 409) return res.status(409).json({ message: error.message });
+      console.error('Could not save game attempt and scorecards.');
+      return res.status(503).json({ message: 'Could not save your game attempt. Try again.' });
     }
-
-    const attempts = await loadAttempts({ userKey });
-    const profile = calculateProfile(attempts);
-    broadcastStreakMilestone(username, attempt.timestamp, attempts);
-    res.status(201).json({ profile });
   });
   pendingAttempts.set(userKey, pending);
 
@@ -358,7 +357,9 @@ app.get('/{*page}', (req, res) => {
 
 // Importing the app for tests does not start the normal port-4000 server.
 if (require.main === module) {
-  const { connectDatabase } = require('./database');
+  const { connectDatabase, getDatabaseClient } = require('./database');
+  const { assertScorecardsReady } = require('./scorecardMigration');
+  const { createScorecardStore } = require('./scorecardStore');
 
   connectDatabase()
     .then(async database => {
@@ -366,6 +367,9 @@ if (require.main === module) {
       app.locals.usersCollection = database.collection('users');
       app.locals.sessionsCollection = database.collection('sessions');
       await app.locals.sessionsCollection.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+      const client = getDatabaseClient();
+      await assertScorecardsReady(database);
+      app.locals.scorecardStore = createScorecardStore(database, client);
       console.log('Connected to the Pitch Royale database.');
       const server = app.listen(port, () => {
         console.log(`Pitch Royale service running at http://localhost:${port}`);
@@ -373,7 +377,7 @@ if (require.main === module) {
       app.locals.websocketServer = new WebSocketServer({ server, path: '/ws' });
     })
     .catch(() => {
-      console.error('MongoDB connection failed. Check service/dbConfig.json and Atlas network access.');
+      console.error('Database initialization failed. Check database access and run service/migrateScorecards.js --apply with app writers stopped. The service has not opened its port.');
       process.exit(1);
     });
 }

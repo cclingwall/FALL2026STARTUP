@@ -11,4 +11,14 @@ async function connectDatabase() {
   return database;
 }
 
-module.exports = { connectDatabase };
+function getDatabaseClient() {
+  if (!client) throw new Error('Connect to the database first.');
+  return client;
+}
+
+async function closeDatabase() {
+  await client?.close();
+  client = undefined;
+}
+
+module.exports = { connectDatabase, getDatabaseClient, closeDatabase };

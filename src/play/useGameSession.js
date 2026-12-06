@@ -96,6 +96,7 @@ export function useGameSession(userName, onAuthChange, referencePlaying = false)
     const responseTimeMs = Date.now() - toneStartTime.current;
     const isCorrect = targetNote.note === guessedNote;
     const attemptEvent = {
+      requestId: crypto.randomUUID(),
       timestamp: new Date().toISOString(),
       isGuest: !userName,
       mode: gameMode,

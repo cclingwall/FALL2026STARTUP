@@ -1,40 +1,66 @@
-# Scorecards: first checkpoint
+# Daily scorecards and reliable saves
 
-This commit adds the calculations and a transactional storage helper. It does not activate them in the API, migrate MongoDB, create indexes on the live database, or change the chart. The existing endpoints continue to work as before.
+## What now runs
 
-## Small records
+The deployment script stops the old PM2 process, prepares scorecards if the version-1 ready marker is absent, and then starts the new service. Stop any local development server sharing Atlas before the first deployment. Do not run another app instance or the old backend while migration runs. The existing deployment uses one PM2 process.
 
-- `playerScorecards`: one record per player with lifetime attempts/correct, current/best streak, first date of the best streak, and display name.
-- `dailyScorecards`: one record per player per UTC day, with total attempts/correct and per-note counts and confusions. Groups distinguish single notes/chords and assisted/unassisted/unknown reference use.
-- `attempts`: retain individual answers as the source of truth.
+For the initial rebuild, answers are streamed in player/timestamp/ID order, holding one player's history at a time. Totals and best streaks are compared against the existing `calculateProfile` function. Account display names are restored from users. Original answers are never rewritten or deleted. Earlier records with no reference flag stay unknown.
 
-Daily documents contain counts, not arrays of answers. There are only 12 pitch classes and six mode/reference combinations. More practice increases counts rather than adding another entry for each answer. The number of daily records grows with days practiced; chart/coach queries will read a bounded date range.
+Each player's rebuilt cards commit in one transaction. A global ready marker is written only after every player succeeds. If migration fails, deployment stops before starting the service. Re-running apply replaces partial cards instead of incrementing them. Ordinary service startup only checks the ready marker and never rebuilds history. If migration has not completed, startup refuses to open its port. Later deployments skip the rebuild when the ready marker exists.
 
-An unassisted flag means the reference was not detected during that question. It does not prove perfect pitch. Old answers without a reference flag belong to unknown. Current browser attempts have a local reference flag that is not yet sent to the API; forwarding and validating it is part of activation.
+## Normal saves
 
-## Reliable writes
+The browser creates one request ID per answer and sends the reference-use flag. It automatically retries once after a network error or HTTP 503, using the identical ID and payload. Validation, authentication, and conflict errors are not retried. Older browser versions can still submit without an ID, but those requests cannot be deduplicated across network retries.
 
-`createScorecardStore(database, client)` exposes `saveAttempt` and `createIndexes`. The caller must supply session-derived identity, validated answer fields, a server timestamp, and a stable request ID generated once per answer. A retry must reuse that ID.
+`POST /api/attempts` uses session identity and a server timestamp. The original answer, daily card, and player streak card commit together. A repeated ID returns HTTP 200 without incrementing counts; reusing it for a different answer returns HTTP 409. New saves return HTTP 201. The save response includes `profile.gamesPlayed` and `profile.bestStreak`, rather than recalculating a full profile.
 
-The save helper writes the original answer, player card, and daily card in a MongoDB transaction. All three commit or all three roll back. The original answer's deterministic ID prevents double-counting a repeated request. Reusing an ID for different answer values fails. Transaction callbacks have no WebSocket or AI side effects; those belong after commit, and duplicate responses must not broadcast milestones again.
+Per-player server queues preserve save order. Transaction conflict handling covers competing writes. Saved timestamps advance by at least one millisecond per player to keep raw-history ordering deterministic even when two requests share a timestamp. WebSocket milestones run after commit, use the persisted current streak, and skip duplicate saves.
 
-Transactions serialize conflicting player-card writes through MongoDB's conflict handling. A bounded retry also handles duplicate-key races during initial upserts. Real MongoDB concurrency and rollback checks are required before activation; local tests use a transaction simulator.
+## Collections and indexes
 
-## Historical rebuild
+- `attempts`: original answers, indexed by `{ userKey: 1, timestamp: 1, _id: 1 }`. New answers use a deterministic ID scoped to the player and request.
+- `playerScorecards`: lifetime counts and current/best streak, indexed by best streak and username.
+- `dailyScorecards`: UTC daily totals, note counts and confusions grouped by notes/chords and assisted/unassisted/unknown, indexed by player and date.
+- `scorecardMetadata`: the schema version and migration-ready marker.
 
-`buildScorecards(cursor)` accepts an async stream sorted by `{ timestamp: 1, _id: 1 }`, matching existing history order. It produces scorecards without writing to the database. It retains summary records in memory and never needs a second array of raw attempts. For this app, day boundaries are UTC, so results do not shift when the browser changes timezone.
+The number of notes/confusions inside a daily card is bounded. The number of daily cards grows with days practiced. Unassisted means the reference was not detected during that question; it does not establish perfect pitch.
 
-## Next checkpoint: activation
+## Read-only verification
 
-1. Add a read-only historical verification command using the real database. Compare player totals and streaks with the existing calculation, and daily totals with the original answers.
-2. Coordinate the backfill and new save path so no answers are missed or counted twice. Preserve existing raw history. Do not backfill while old writes can continue unchecked.
-3. Connect stable browser request IDs and reference flags, and use the store for new saves. Run real MongoDB transaction/concurrent-request tests. Add the provided indexes.
-4. Switch chart/coach reads to bounded daily summaries and leaderboard reads to player cards. Existing full-history reads remain until that cutover.
-
-## Local checks
+From the repository with its local `service/dbConfig.json` configured:
 
 ```sh
-node --test service/scorecards.test.cjs service/game.test.cjs
+node service/migrateScorecards.js --check
 ```
 
-Tests compare generated histories against the current implementation and cover UTC boundaries, modes, unknown reference use, note-confusion counts, streak dates, repeated requests, conflicting reuse, rollback, and transaction retries. These tests do not connect to Atlas.
+Before activation this validates the proposed rebuild against existing metrics and reports counts. After activation it also compares rebuilt cards with stored cards. It never writes or creates indexes. Run it while practice is paused to avoid comparing snapshots from different moments.
+
+Deployment normally applies the migration after stopping PM2. For an explicit local or server apply, stop every app writer sharing that database first:
+
+```sh
+node service/migrateScorecards.js --apply
+```
+
+Apply skips when the ready marker already exists. It is not a repair command for a previously activated database modified by old code.
+
+## Tests
+
+```sh
+node --test service/game.test.cjs service/scorecards.test.cjs service/scorecardMigration.test.cjs service/gameService.test.cjs
+```
+
+Local tests exercise the API with transactional doubles, historical comparisons, failed saves, migration interruption/rerun, retries, unknown reference use, and duplicate milestone prevention.
+
+For real transaction/concurrency checks in Git Bash:
+
+```sh
+RUN_SCORECARD_MONGO_TESTS=1 node --test service/scorecards.mongo.test.cjs
+```
+
+The opt-in test connects using the configured cluster, creates a fresh randomly named `pitch_royale_scorecard_test_...` database, and deletes only that test database afterward. It verifies concurrent saves, migration, repeat requests, and actual rollback after a forced validation failure. It needs permission to create/manage that separate test database. Production `pitch_royale` records are not modified by this test.
+
+This implementation's local tests and build pass. Atlas verification could not complete in the assistant environment because the connection timed out; the opt-in MongoDB test remains unrun here. Runtime archive contents were verified. Bash could not launch in the assistant Windows environment, so the complete `bash scripts/deployService.sh -n` dry run is also pending.
+
+## Next step
+
+The normal answer-save path no longer reads full history. The current `/api/stats`, `/api/coach`, and `/api/leaderboard` reads still do. Connecting the chart and recent coaching to bounded daily queries, and rankings to player records, is the next checkpoint. Explore mode follows that.
