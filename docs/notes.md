@@ -192,3 +192,7 @@ Audio play requests are asynchronous. Turning off or changing source invalidates
 Browser verification covered both sources, source switching, playback during a completed guest round, and responsive layouts. Temporary state tests covered cancellation, failed playback, unmount cleanup, and reference-use tracking. Phone screen-lock behavior still needs real-device verification. The existing service payload does not yet persist assistance metadata.
 
 Removed the obsolete Hard mode toggle, its state, local attempt field, styles, and round-start restriction. The independent Middle C switch is now the only control for reference playback.
+
+### Progress page frontend preview
+
+A daily accuracy chart needs actual dated results; a lifetime percentage cannot supply a historical trend. This layout uses an honest empty chart until daily summaries are available, without fabricated points. AI coaching still calls the existing service on demand, while customized practice remains disabled until its selection logic exists. Removed unused metric helpers and old Scores styling. Verified the production build, guest states, navigation to Play, and 390px/320px responsive layouts. Backend summary optimization remains future work.

@@ -1,0 +1,23 @@
+Salamander Grand Piano v3
+Recordings by Alexander Holm
+
+Licensed under Creative Commons Attribution 3.0 Unported (CC BY 3.0).
+License and terms
+https://creativecommons.org/licenses/by/3.0/
+
+Original sample collection
+https://archive.org/details/SalamanderGrandPianoV3
+
+Author and license information
+https://github.com/sfzinstruments/SalamanderGrandPiano
+
+MP3 distribution used by Pitch Royale
+https://github.com/Tonejs/audio/tree/master/salamander
+https://tonejs.github.io/audio/salamander/
+
+Pitch Royale distributes 15 original MP3 files from that distribution.
+File names beginning Ds and Fs have been renamed Eb and Gb to match the app.
+The recordings are pitch-shifted at playback time to produce nearby notes,
+and gain and release envelopes are applied during playback.
+
+No endorsement by Alexander Holm or the Tone.js project is implied.

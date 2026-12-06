@@ -3,49 +3,7 @@ import { Link } from 'react-router-dom';
 import { fetchCoachInsight, fetchLeaderboard, fetchPlayerStats } from '../utils/gameService.js';
 import './scores.css';
 
-const intervalsFromC = {
-  C: 'Unison',
-  Db: 'Minor 2nd',
-  D: 'Major 2nd',
-  Eb: 'Minor 3rd',
-  E: 'Major 3rd',
-  F: 'Perfect 4th',
-  Gb: 'Tritone',
-  G: 'Perfect 5th',
-  Ab: 'Minor 6th',
-  A: 'Major 6th',
-  Bb: 'Minor 7th',
-  B: 'Major 7th'
-};
-
-function getAccuracy(correct, total) {
-  return total === 0 ? '—' : `${Math.round((correct / total) * 100)}%`;
-}
-
-function getStrongestNote(noteStats) {
-  return Object.entries(noteStats)
-    .filter(([, stats]) => stats.attempts > 0)
-    .sort(([, statsA], [, statsB]) =>
-      (statsB.correct / statsB.attempts) - (statsA.correct / statsA.attempts)
-    )[0]?.[0] || null;
-}
-
-function getMostChallengingNote(noteStats) {
-  return Object.entries(noteStats)
-    .filter(([, stats]) => stats.attempts > 0)
-    .sort(([, statsA], [, statsB]) =>
-      (statsA.correct / statsA.attempts) - (statsB.correct / statsB.attempts)
-    )[0] || null;
-}
-
-function getMostChallengingOctave(octaveStats) {
-  return Object.entries(octaveStats)
-    .filter(([, stats]) => stats.attempts > 0)
-    .sort(([, statsA], [, statsB]) => statsA.accuracy - statsB.accuracy)[0] || null;
-}
-
 export function Scores({ userName, onAuthChange }) {
-  const displayName = userName || 'Guest';
   const [profile, setProfile] = useState(null);
   const [leaderboard, setLeaderboard] = useState([]);
   const [statsError, setStatsError] = useState('');
@@ -90,7 +48,7 @@ export function Scores({ userName, onAuthChange }) {
   }, [userName, reload, onAuthChange]);
 
   const handleCoachAnalysis = async () => {
-    if (!profile) {
+    if (!profile || !profile.gamesPlayed || isAnalyzing) {
       return;
     }
 
@@ -108,136 +66,104 @@ export function Scores({ userName, onAuthChange }) {
     }
   };
 
-  const strongestNote = profile ? getStrongestNote(profile.noteStats) : null;
-  const challengingNote = profile ? getMostChallengingNote(profile.noteStats) : null;
-  const challengingOctave = profile ? getMostChallengingOctave(profile.octaveStats) : null;
+  const total = profile ? profile.singleTotal + profile.chordTotal : 0;
+  const correct = profile ? profile.singleCorrect + profile.chordCorrect : 0;
+  const accuracy = total ? Math.round(correct / total * 100) : null;
 
   return (
-    <main className="scores-page container py-5">
-      <div className="row g-4">
-        {/* Leaderboard table */}
-        <section className="col-12 col-xl-8 luxury-panel" aria-labelledby="leaderboard-heading">
-          <h2 id="leaderboard-heading">Leaderboard</h2>
-          {leaderboardLoading && <p role="status">Loading leaderboard...</p>}
-          {leaderboardError && <p role="alert">{leaderboardError}</p>}
-          {!leaderboardLoading && !leaderboardError && leaderboard.length === 0 && (
-            <p>No scores yet. Be the first to record a correct guess!</p>
-          )}
-          <button type="button" disabled={leaderboardLoading || statsLoading} onClick={() => setReload((value) => value + 1)}>
-            Refresh Scores
-          </button>
-          <div className="img-zoom-wrapper">
-            <img
-              src="https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?auto=format&fit=crop&w=1200&q=80"
-              alt="Warmly lit concert stage representing the leaderboard top ranks"
-              width="1200"
-              height="300"
-              style={{
-                height: '300px',
-                objectFit: 'cover',
-                filter: 'brightness(0.62) sepia(0.18)'
-              }}
-              loading="lazy"
-            />
+    <main className="scores-page container">
+      <div className="progress-intro">
+        <div>
+          <p className="progress-eyebrow">Listen. Learn. Recognize.</p>
+          <h2>Your progress</h2>
+          <p>A clearer picture of your ear. A little direction for your next session.</p>
+        </div>
+        <button className="progress-refresh" type="button" disabled={leaderboardLoading || statsLoading}
+          onClick={() => setReload((value) => value + 1)}>Refresh</button>
+      </div>
+
+      <section className="progress-card progress-overview" aria-labelledby="progress-heading">
+        <div className="progress-section-heading">
+          <div><p className="progress-eyebrow">01 / Your progress</p><h3 id="progress-heading">Am I improving?</h3></div>
+          <span className="progress-period">Accuracy over time</span>
+        </div>
+        {statsLoading && <p role="status">Loading your progress...</p>}
+        {statsError && <p role="alert">{statsError}</p>}
+        <div className="progress-chart" aria-label="Accuracy chart awaiting daily practice history">
+          <div className="chart-scale" aria-hidden="true"><span>100%</span><span>50%</span><span>0%</span></div>
+          <div className="chart-grid">
+            <div className="chart-empty">
+              <span className="chart-symbol" aria-hidden="true">↗</span>
+              <h4>Your progress takes shape here</h4>
+              <p>{!userName ? 'Sign in to save your practice and build your progress history.'
+                : 'Daily progress tracking is coming soon. Keep practicing to build your history.'}</p>
+              {!userName && <Link to="/">Sign in to track progress →</Link>}
+            </div>
           </div>
-          <table>
-            <caption>Highest recorded player streaks</caption>
-            <thead>
-              <tr>
-                <th scope="col">Rank</th>
-                <th scope="col">Player Name</th>
-                <th scope="col">Highest Streak</th>
-                <th scope="col">Date Recorded</th>
-              </tr>
-            </thead>
-            <tbody>
-              {leaderboard.map((score, index) => (
-                <tr key={score.name}>
-                  <td>{index + 1}</td>
-                  <td>{score.name}</td>
-                  <td>{score.highestStreak}</td>
-                  <td><time dateTime={score.dateRecorded}>{score.dateRecorded}</time></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        </div>
+        <div className="progress-chart-footer">
+          <p>Daily accuracy · History coming soon</p>
+          {accuracy !== null && <p><strong>{accuracy}%</strong> overall · {total} saved answers · notes &amp; chords combined</p>}
+        </div>
+      </section>
+
+      <div className="progress-next-grid">
+        <section className="progress-card coach-card" aria-labelledby="coach-heading">
+          <p className="progress-eyebrow">02 / Your AI coach</p>
+          <h3 id="coach-heading">What needs practice?</h3>
+          <p className="progress-card-copy">Find the patterns in your answers, then focus on one thing at a time.</p>
+          <div className="coach-message" role="status" aria-live="polite">
+            {isAnalyzing ? <p>Looking at your saved practice...</p>
+              : coachInsight ? <p>{coachInsight}</p>
+              : <p>{!userName ? 'Sign in to get a recommendation based on your saved answers.'
+                : !profile || !profile.gamesPlayed ? 'Save a few answers first. Your coach needs practice to learn from.'
+                : 'Your next breakthrough might be one note away. Ask your coach where to focus.'}</p>}
+          </div>
+          {coachError && <p role="alert">{coachError}</p>}
+          <button type="button" onClick={handleCoachAnalysis} disabled={!profile?.gamesPlayed || isAnalyzing}>
+            {isAnalyzing ? 'Reviewing practice...' : 'Get my recommendation'}
+          </button>
+          <p className="progress-footnote">Based on your saved lifetime results.</p>
         </section>
 
-        {/* Personal stats summary */}
-        <section className="col-12 col-xl-4 luxury-panel" aria-labelledby="personal-stats-heading">
-          <h2 id="personal-stats-heading">{displayName}&apos;s Personal Stats</h2>
-          {!userName && <p><Link to="/">Log in</Link> to view your personal statistics. Guest practice is not saved.</p>}
-          {statsLoading && <p role="status">Loading your statistics...</p>}
-          {statsError && <p role="alert">{statsError}</p>}
-          {profile?.gamesPlayed === 0 && <p>No saved attempts yet. Play a challenge to get started.</p>}
-          {profile && (
-            <>
-              <ul>
-                <li>Best streak: {profile.bestStreak}</li>
-                <li>Single-note accuracy: {getAccuracy(profile.singleCorrect, profile.singleTotal)}</li>
-                <li>Chord accuracy: {getAccuracy(profile.chordCorrect, profile.chordTotal)}</li>
-                <li>Games played: {profile.gamesPlayed}</li>
-                <li>Average reaction speed: {(profile.avgResponseTimeMs / 1000).toFixed(1)} s</li>
-                <li>
-                  Strongest interval from C:{' '}
-                  {strongestNote
-                    ? `${intervalsFromC[strongestNote]} (${strongestNote})`
-                    : 'Not enough attempts'}
-                </li>
-                <li>
-                  Most challenging note/octave:{' '}
-                  {challengingNote || challengingOctave
-                    ? [
-                      challengingNote
-                        ? `${challengingNote[0]} (${getAccuracy(
-                          challengingNote[1].correct,
-                          challengingNote[1].attempts
-                        )})`
-                        : null,
-                      challengingOctave
-                        ? `Octave ${challengingOctave[0]} (${challengingOctave[1].accuracy}%)`
-                        : null
-                    ].filter(Boolean).join(' / ')
-                    : 'Not enough attempts'}
-                </li>
-                <li>
-                  Fastest correct response:{' '}
-                  {profile.fastestCorrectMs === null ? '—' : `${profile.fastestCorrectMs} ms`}
-                </li>
-              </ul>
-              <details className="stats-breakdown">
-                <summary>Note and octave breakdown</summary>
-                <h3>Pitch classes</h3>
-                <ul>
-                  {Object.entries(profile.noteStats).map(([note, stats]) => (
-                    <li key={note}>
-                      {note}: {stats.correct}/{stats.attempts} correct, avg {stats.avgTimeMs} ms
-                      {stats.commonMistake ? `, often guessed as ${stats.commonMistake}` : ''}
-                    </li>
-                  ))}
-                </ul>
-                <h3>Octaves</h3>
-                <ul>
-                  {Object.entries(profile.octaveStats).map(([octave, stats]) => (
-                    <li key={octave}>
-                      Octave {octave}: {stats.correct}/{stats.attempts} correct ({stats.accuracy}%)
-                    </li>
-                  ))}
-                </ul>
-              </details>
-              <section className="ai-coach" aria-labelledby="ai-coach-heading">
-                <h3 id="ai-coach-heading">AI Ear-Training Coach (Mock)</h3>
-                <p>Get practice suggestions based on your saved session telemetry.</p>
-                <button type="button" onClick={handleCoachAnalysis} disabled={isAnalyzing}>
-                  {isAnalyzing ? 'Analyzing session telemetry...' : 'Analyze My Ear (AI Coach)'}
-                </button>
-                {coachInsight && <p className="coach-insight" role="status">{coachInsight}</p>}
-                {coachError && <p role="alert">{coachError}</p>}
-              </section>
-            </>
-          )}
+        <section className="progress-card practice-card" aria-labelledby="custom-heading">
+          <p className="progress-eyebrow">03 / Your next session</p>
+          <h3 id="custom-heading">What should I do next?</h3>
+          <p className="progress-card-copy">A practice session that grows with you.</p>
+          <div className="custom-practice-option">
+            <div><strong>Customized practice</strong><p>Focus on tricky notes and revisit skills when they are due.</p></div>
+            <input type="checkbox" role="switch" className="toggle-switch" aria-label="Customized practice"
+              aria-describedby="custom-coming-soon" checked={false} disabled readOnly />
+          </div>
+          <p id="custom-coming-soon" className="progress-footnote">Coming soon · Practice tailored to your progress.</p>
+          <Link className="progress-practice-link" to="/play">Continue practicing <span aria-hidden="true">→</span></Link>
+          <p className="progress-footnote">For now, continue with regular note or chord practice.</p>
         </section>
       </div>
+
+      <section className="progress-card progress-leaderboard" aria-labelledby="leaderboard-heading">
+        <div className="progress-section-heading">
+          <div><p className="progress-eyebrow">A little friendly competition</p><h3 id="leaderboard-heading">Leaderboard</h3></div>
+          <span className="progress-period">Best streaks</span>
+        </div>
+        {leaderboardLoading && <p role="status">Loading leaderboard...</p>}
+        {leaderboardError && <p role="alert">{leaderboardError}</p>}
+        {!leaderboardLoading && !leaderboardError && leaderboard.length === 0 &&
+          <p className="leaderboard-empty">Your name could be first. Sign in and start a streak.</p>}
+        {leaderboard.length > 0 && <div className="leaderboard-scroll" tabIndex={0} role="region" aria-label="Player rankings">
+          <table>
+            <caption className="visually-hidden">Players ranked by highest recorded streak</caption>
+            <thead><tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col">Best streak</th><th scope="col">Achieved</th></tr></thead>
+            <tbody>{leaderboard.map((score, index) => (
+              <tr key={score.name} className={score.name === userName ? 'current-player' : ''}>
+                <td><span className={index < 3 ? 'rank-number rank-top' : 'rank-number'}>{String(index + 1).padStart(2, '0')}</span></td>
+                <th scope="row">{score.name}{score.name === userName && <span className="player-you">You</span>}</th>
+                <td>{score.highestStreak}</td><td><time dateTime={score.dateRecorded}>{score.dateRecorded}</time></td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>}
+      </section>
     </main>
   );
 }

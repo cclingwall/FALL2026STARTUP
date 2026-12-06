@@ -196,3 +196,9 @@ For this deliverable I did the following. I checked the box `[x]` and added a de
 - Moved listening controls into `src/listen` and removed the old one-shot reference button. Leaving the Play page stops playback.
 - Removed the Hard mode toggle and round-start restriction. Reference use is tracked locally per question; persistence of assisted/unaided attempts is a later step.
 - Verified production build, existing game test, playback state transitions, and desktop/320px/390px browser layouts. Actual phone screen-lock playback is pending.
+
+## Progress page redesign
+
+Reorganized Scores around three questions: accuracy over time, AI coaching, and the next practice session. Kept the leaderboard below the personal progress cards, removed the decorative image and detailed statistics lists, and renamed navigation to Progress & Leaderboard.
+
+This frontend preview preserves the existing stats, coaching, and leaderboard APIs. The chart has an empty state until daily progress data is implemented, and customized practice is visibly disabled as coming soon. Existing overall accuracy is labeled as lifetime notes and chords combined.

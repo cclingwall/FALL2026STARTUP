@@ -127,7 +127,7 @@ export default function App() {
             Play Game
           </NavLink>
           <NavLink to="/scores" onClick={closeSidebar}>
-            Leaderboard &amp; Stats
+            Progress &amp; Leaderboard
           </NavLink>
         </nav>
       </aside>

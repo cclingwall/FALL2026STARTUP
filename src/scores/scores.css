@@ -1,131 +1,148 @@
-/* Leaderboard image: frame the decorative page image. */
-.scores-page .img-zoom-wrapper {
-  width: 100%;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 2px;
-  margin-top: 1.5rem;
+.scores-page {
+  max-width: 1120px;
+  padding-top: clamp(2rem, 5vw, 4rem);
+  padding-bottom: 4rem;
 }
 
-/* Personal stats: space each statistic for quick scanning. */
-.scores-page section ul {
-  display: grid;
-  gap: 0.8rem;
-  padding-left: 1.2rem;
+.scores-page .progress-intro,
+.scores-page .progress-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
 }
 
-.scores-page .stats-breakdown {
-  margin-top: 1.25rem;
-  border-top: 1px solid var(--line);
-  padding-top: 0.9rem;
+.scores-page .progress-intro { margin-bottom: 2rem; }
+.scores-page .progress-intro h2 {
+  margin: 0.35rem 0 0.5rem;
+  font-size: clamp(2.25rem, 5vw, 3.5rem);
+  letter-spacing: -0.03em;
 }
-
-.scores-page .stats-breakdown summary {
-  color: var(--gold-light);
-  cursor: pointer;
+.scores-page .progress-intro > div > p:last-child { color: var(--muted); max-width: 38rem; }
+.scores-page .progress-eyebrow {
+  color: var(--gold);
+  font-size: 0.65rem;
   font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
 }
-
-.scores-page .stats-breakdown h3 {
-  margin-top: 1rem;
-  font-size: 1rem;
-}
-
-.scores-page .stats-breakdown li {
-  font-size: 0.8rem;
-}
-
-.scores-page .ai-coach {
-  display: grid;
-  gap: 0.75rem;
-  margin-top: 1.25rem;
-  border-top: 1px solid var(--line);
-  padding-top: 1rem;
-  border-radius: 0 0 2px 2px;
-}
-
-.scores-page .ai-coach h3 {
-  margin: 0;
-  font-size: 1.1rem;
-}
-
-.scores-page .ai-coach > p {
-  font-size: 0.85rem;
-}
-
-.scores-page .ai-coach button {
-  justify-self: start;
-}
-
-.scores-page .ai-coach button:disabled {
-  cursor: wait;
-  opacity: 0.7;
-}
-
-.scores-page .coach-insight {
-  margin: 0;
+.scores-page .progress-refresh { flex-shrink: 0; padding: 0.65rem 1rem; }
+.scores-page .progress-card {
+  min-width: 0;
+  padding: clamp(1.25rem, 3vw, 2rem);
   border: 1px solid var(--line);
-  border-left: 3px solid var(--gold-light);
-  border-radius: 2px;
-  padding: 0.85rem 1rem;
-  background: linear-gradient(120deg, rgba(26, 17, 16, 0.42), rgba(26, 17, 16, 0.16));
-  color: var(--soft-light);
-  font-size: 0.88rem;
-  line-height: 1.65;
-  overflow-wrap: anywhere;
+  border-radius: 0.6rem;
+  background: linear-gradient(130deg, rgba(26, 17, 16, 0.68), rgba(26, 17, 16, 0.22));
 }
-
-.scores-page .ai-coach [role='alert'] {
-  border-left: 3px solid #ff9b9b;
-  padding: 0.6rem 0.75rem;
-  color: var(--soft-light);
-}
-
-/* Leaderboard table: support horizontal scrolling and readable data rows. */
-.scores-page table {
-  display: block;
-  width: 100%;
-  margin-top: 1.5rem;
-  overflow-x: auto;
-  border-collapse: collapse;
+.scores-page h3 { margin: 0.5rem 0; font-size: clamp(1.4rem, 3vw, 1.9rem); }
+.scores-page .progress-period {
+  color: var(--muted);
+  font-size: 0.72rem;
+  border: 1px solid var(--line);
+  border-radius: 2rem;
+  padding: 0.35rem 0.75rem;
   white-space: nowrap;
 }
-
-.scores-page caption {
-  margin-bottom: 0.8rem;
+.scores-page .progress-chart { display: flex; gap: 0.75rem; margin-top: 1.75rem; }
+.scores-page .chart-scale {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 2.5rem;
+  flex-shrink: 0;
   color: var(--muted);
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-  text-align: left;
-  text-transform: uppercase;
+  font-size: 0.65rem;
 }
-
-.scores-page th,
-.scores-page td {
-  padding: 0.85rem 1rem;
-  border-bottom: 1px solid rgba(176, 141, 117, 0.24);
-  text-align: left;
+.scores-page .chart-grid {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  min-width: 0;
+  min-height: 250px;
+  border-bottom: 1px solid var(--line);
+  background: repeating-linear-gradient(to bottom, rgba(176, 141, 117, 0.12) 0 1px, transparent 1px 25%);
 }
-
-.scores-page th {
-  color: var(--gold-light);
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+.scores-page .chart-empty {
+  max-width: 27rem;
+  padding: 1.25rem;
+  text-align: center;
+  background: radial-gradient(ellipse, #2c1417 35%, transparent 75%);
 }
-
-.scores-page td {
+.scores-page .chart-symbol { color: var(--gold); font-size: 2rem; }
+.scores-page .chart-empty h4 { font-size: 1.15rem; margin: 0.35rem 0 0.6rem; }
+.scores-page .chart-empty p { color: var(--muted); font-size: 0.8rem; }
+.scores-page .chart-empty a { display: inline-block; margin-top: 0.75rem; font-size: 0.8rem; }
+.scores-page .progress-chart-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding-top: 1rem;
   color: var(--muted);
+  font-size: 0.7rem;
 }
-
-.scores-page tbody tr:hover {
-  background: rgba(176, 141, 117, 0.11);
+.scores-page .progress-chart-footer strong { color: var(--soft-light); }
+.scores-page .progress-next-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin: 1.25rem 0; }
+.scores-page .coach-card,
+.scores-page .practice-card { display: flex; flex-direction: column; align-items: flex-start; }
+.scores-page .progress-card-copy { color: var(--muted); font-size: 0.85rem; margin: 0.25rem 0 1.5rem; }
+.scores-page .coach-message {
+  width: 100%;
+  padding: 1rem 1.15rem;
+  margin-bottom: 1.5rem;
+  border-left: 2px solid var(--gold);
+  background: rgba(176, 141, 117, 0.06);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
 }
-
-/* Small-screen table: tighten cell spacing on narrow viewports. */
-@media (max-width: 575.98px) {
-  .scores-page th,
-  .scores-page td {
-    padding: 0.7rem;
-  }
+.scores-page .coach-card button { margin-top: auto; }
+.scores-page button:disabled { cursor: default; opacity: 0.5; }
+.scores-page .progress-footnote { color: var(--muted); font-size: 0.7rem; margin-top: 0.75rem; }
+.scores-page .custom-practice-option {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  width: 100%;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.35rem;
+}
+.scores-page .custom-practice-option strong { font-size: 0.85rem; }
+.scores-page .custom-practice-option p { margin-top: 0.35rem; color: var(--muted); font-size: 0.75rem; }
+.scores-page .progress-practice-link {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  margin-top: 1.5rem;
+  padding: 0.8rem 1.1rem;
+  border: 1px solid var(--gold);
+  border-radius: 0.3rem;
+  color: var(--soft-light);
+  text-decoration: none;
+  font-size: 0.85rem;
+}
+.scores-page .progress-practice-link:hover { background: rgba(176, 141, 117, 0.15); }
+.scores-page [role='alert'] { color: #ffb5b5; margin: 0.75rem 0; overflow-wrap: anywhere; }
+.scores-page .leaderboard-empty { padding: 2rem 0 0.5rem; color: var(--muted); }
+.scores-page .leaderboard-scroll { max-width: 100%; overflow-x: auto; margin-top: 1.5rem; }
+.scores-page table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.scores-page th, .scores-page td { padding: 1rem 0.8rem; border-bottom: 1px solid var(--line); text-align: left; }
+.scores-page thead th { color: var(--muted); font-weight: 400; font-size: 0.65rem; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+.scores-page tbody th { font-weight: 500; overflow-wrap: anywhere; }
+.scores-page td:last-child { font-size: 0.75rem; color: var(--muted); white-space: nowrap; }
+.scores-page .rank-number { font-size: 0.75rem; color: var(--muted); }
+.scores-page .rank-top { color: var(--gold); }
+.scores-page .current-player { background: rgba(176, 141, 117, 0.08); }
+.scores-page .player-you { margin-left: 0.5rem; font-size: 0.6rem; color: var(--gold); }
+@media (max-width: 767px) {
+  .scores-page .progress-next-grid { grid-template-columns: 1fr; }
+  .scores-page .progress-intro { align-items: flex-start; }
+  .scores-page .progress-section-heading { flex-wrap: wrap; }
+  .scores-page .progress-intro > div > p:last-child { font-size: 0.8rem; }
+  .scores-page th, .scores-page td { padding: 0.85rem 0.5rem; }
+}
+@media (max-width: 359px) {
+  .scores-page .progress-intro { flex-wrap: wrap; }
+  .scores-page .chart-empty { padding: 0.75rem; }
 }
