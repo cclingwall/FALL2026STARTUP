@@ -214,3 +214,9 @@ The deployment script explicitly lists runtime files, so new service modules mus
 Keep daily note/confusion totals and a player streak card instead of saving every new answer. Updating both in one transaction avoids partial totals. Bounded retry hashes inside the player record protect the last 64 requests without retaining their answer contents. There is no indefinite deduplication of evicted old request IDs.
 
 Read paths now use at most 30 daily cards for stats/coaching and 25 player cards for rankings. The initial migration can import old answers, but after cutover those old records are incomplete and cannot rebuild new summaries. Verification then checks summary consistency rather than reconstructing answers. Existing history is not deleted. Local tests cover no raw-answer writes, recent-date boundaries, limited rankings, retry behavior, migration, and rollback. Live Atlas verification remains pending after a connection timeout.
+
+### Rendering daily accuracy
+
+Use the summary response's UTC period to position each day on a fixed 30-day axis. Missing practice is null, not zero accuracy, and line segments stop at gaps. Keep notes/chords and reference categories selectable. Period accuracy is the sum of correct answers divided by the sum of attempts; averaging daily percentages would overweight short sessions.
+
+A native day selector makes exact values available on phones and with a keyboard. Lightweight SVG draws the lines while CSS keeps points round on narrow screens. Tested filtering, missing/zero data, date bounds, weighted counts, a no-results filter, and desktop/390px/320px layouts. Browser checks used local test fixtures only, with no fixtures shipped in the app. Production still needs migrated daily summaries.

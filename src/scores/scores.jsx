@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fetchCoachInsight, fetchLeaderboard, fetchPlayerStats } from '../utils/gameService.js';
+import { AccuracyChart } from './AccuracyChart.jsx';
 import './scores.css';
 
 export function Scores({ userName, onAuthChange }) {
@@ -66,10 +67,6 @@ export function Scores({ userName, onAuthChange }) {
     }
   };
 
-  const total = profile ? profile.singleTotal + profile.chordTotal : 0;
-  const correct = profile ? profile.singleCorrect + profile.chordCorrect : 0;
-  const accuracy = total ? Math.round(correct / total * 100) : null;
-
   return (
     <main className="scores-page container">
       <div className="progress-intro">
@@ -87,24 +84,8 @@ export function Scores({ userName, onAuthChange }) {
           <div><p className="progress-eyebrow">01 / Your progress</p><h3 id="progress-heading">Am I improving?</h3></div>
           <span className="progress-period">Accuracy over time</span>
         </div>
-        {statsLoading && <p role="status">Loading your progress...</p>}
         {statsError && <p role="alert">{statsError}</p>}
-        <div className="progress-chart" aria-label="Accuracy chart awaiting daily practice history">
-          <div className="chart-scale" aria-hidden="true"><span>100%</span><span>50%</span><span>0%</span></div>
-          <div className="chart-grid">
-            <div className="chart-empty">
-              <span className="chart-symbol" aria-hidden="true">↗</span>
-              <h4>Your progress takes shape here</h4>
-              <p>{!userName ? 'Sign in to save your practice and build your progress history.'
-                : 'Daily progress tracking is coming soon. Keep practicing to build your history.'}</p>
-              {!userName && <Link to="/">Sign in to track progress →</Link>}
-            </div>
-          </div>
-        </div>
-        <div className="progress-chart-footer">
-          <p>Daily accuracy · History coming soon</p>
-          {accuracy !== null && <p><strong>{accuracy}%</strong> recent accuracy · {total} answers in the last 30 days · notes &amp; chords combined</p>}
-        </div>
+        <AccuracyChart profile={profile} userName={userName} loading={statsLoading} error={statsError} />
       </section>
 
       <div className="progress-next-grid">

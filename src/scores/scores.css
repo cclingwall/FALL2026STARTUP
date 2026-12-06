@@ -68,7 +68,6 @@
   text-align: center;
   background: radial-gradient(ellipse, #2c1417 35%, transparent 75%);
 }
-.scores-page .chart-symbol { color: var(--gold); font-size: 2rem; }
 .scores-page .chart-empty h4 { font-size: 1.15rem; margin: 0.35rem 0 0.6rem; }
 .scores-page .chart-empty p { color: var(--muted); font-size: 0.8rem; }
 .scores-page .chart-empty a { display: inline-block; margin-top: 0.75rem; font-size: 0.8rem; }
@@ -145,4 +144,27 @@
 @media (max-width: 359px) {
   .scores-page .progress-intro { flex-wrap: wrap; }
   .scores-page .chart-empty { padding: 0.75rem; }
+}
+
+.scores-page .chart-filters { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; margin-top: 1.25rem; }
+.scores-page .chart-filters label,
+.scores-page .chart-day-detail label { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; color: var(--muted); font-size: 0.75rem; }
+.scores-page .chart-filters select,
+.scores-page .chart-day-detail select { min-height: 44px; max-width: 100%; padding: 0.5rem 0.65rem; border: 1px solid var(--line); border-radius: 0.3rem; background: var(--primary-dark); color: var(--soft-light); font: inherit; }
+.scores-page .chart-filters select:focus-visible,
+.scores-page .chart-day-detail select:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.scores-page .chart-scale { padding: 18px 0; }
+.scores-page .chart-grid.has-chart { display: block; position: relative; background: none; }
+.scores-page .accuracy-plot { display: block; width: 100%; height: 250px; overflow: visible; }
+.scores-page .accuracy-line { fill: none; stroke: var(--gold); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.scores-page .accuracy-grid line { stroke: var(--line); stroke-width: 0.5; }
+.scores-page .accuracy-dot { position: absolute; width: 8px; height: 8px; transform: translate(-50%, -50%); border: 1px solid var(--primary-dark); border-radius: 50%; background: var(--gold); }
+.scores-page .accuracy-dot.is-selected { width: 10px; height: 10px; background: var(--soft-light); border: 2px solid var(--gold); }
+.scores-page .chart-date-axis { display: flex; justify-content: space-between; margin: 0.5rem 0 0 3.25rem; color: var(--muted); font-size: 0.7rem; }
+.scores-page .chart-day-detail { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem; padding: 0.85rem 1rem; margin-top: 1.25rem; border: 1px solid var(--line); border-radius: 0.3rem; font-size: 0.8rem; }
+.scores-page .chart-day-detail strong { color: var(--soft-light); }
+@media (max-width: 575px) {
+  .scores-page .chart-filters { display: grid; grid-template-columns: 1fr; }
+  .scores-page .chart-filters label { justify-content: space-between; }
+  .scores-page .accuracy-plot { height: 250px; }
 }

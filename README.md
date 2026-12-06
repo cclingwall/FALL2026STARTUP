@@ -218,3 +218,7 @@ Deployment performs a one-time historical rebuild with the old service stopped a
 New answers update player and UTC daily note/confusion summaries without creating individual answer documents. Metrics and coaching query only the most recent 30 days; the leaderboard reads the top 25 player cards. A fixed list of 64 recent request hashes protects immediate retries without storing the answers.
 
 Deployment converts existing history once with writers stopped. Existing answers are left untouched, but no new individual answers are added. After conversion, summaries are the source of truth and must not be rebuilt from the now-incomplete legacy history. See [scorecard setup](docs/scorecards.md). Chart rendering and Explore mode remain upcoming.
+
+## Daily accuracy chart
+
+Connected the progress chart to the existing 30-day summary response. Filters separate notes/chords and reference-used/reference-off/not-recorded results. Days without practice stay as gaps, zero-percent days remain visible, and a day selector shows exact correct/attempt counts. Period accuracy is weighted by answers rather than averaging daily percentages. No chart dependency or extra API request was added.

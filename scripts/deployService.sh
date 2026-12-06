@@ -37,7 +37,7 @@ if [[ "$check_only" == true ]]; then
 else
   npm ci --no-audit --no-fund
 fi
-node --test service/game.test.cjs service/scorecards.test.cjs service/scorecardMigration.test.cjs service/gameService.test.cjs service/scorecards.mongo.test.cjs
+node --test service/game.test.cjs service/scorecards.test.cjs service/scorecardMigration.test.cjs service/gameService.test.cjs service/chartData.test.cjs service/scorecards.mongo.test.cjs
 npm run build
 
 package_dir="$(mktemp -d)"
