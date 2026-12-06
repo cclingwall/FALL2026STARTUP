@@ -196,3 +196,9 @@ Removed the obsolete Hard mode toggle, its state, local attempt field, styles, a
 ### Progress page frontend preview
 
 A daily accuracy chart needs actual dated results; a lifetime percentage cannot supply a historical trend. This layout uses an honest empty chart until daily summaries are available, without fabricated points. AI coaching still calls the existing service on demand, while customized practice remains disabled until its selection logic exists. Removed unused metric helpers and old Scores styling. Verified the production build, guest states, navigation to Play, and 390px/320px responsive layouts. Backend summary optimization remains future work.
+
+### Scorecard calculation and storage foundation
+
+Daily counts preserve changes in note accuracy and confusion over time without rereading every answer on normal requests after activation. Keep notes/chords and reference assisted/unassisted/unknown separate. UTC dates give stable day boundaries. Player records hold current/best streaks for future leaderboard reads.
+
+The new storage helper uses one transaction for the answer and both summary records, with a stable per-answer request ID to avoid double-counting retries. Its tests simulate rollback and retries; real Atlas concurrency checks and historical backfill are required before activation. The API has not been switched yet.

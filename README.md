@@ -202,3 +202,7 @@ For this deliverable I did the following. I checked the box `[x]` and added a de
 Reorganized Scores around three questions: accuracy over time, AI coaching, and the next practice session. Kept the leaderboard below the personal progress cards, removed the decorative image and detailed statistics lists, and renamed navigation to Progress & Leaderboard.
 
 This frontend preview preserves the existing stats, coaching, and leaderboard APIs. The chart has an empty state until daily progress data is implemented, and customized practice is visibly disabled as coming soon. Existing overall accuracy is labeled as lifetime notes and chords combined.
+
+## Scorecard foundation
+
+Added daily note/confusion scorecards and small player streak records, a pure historical rebuild function, and a transactional save helper with stable-request deduplication. Existing APIs still use the original calculations. Live migration, browser request IDs, and summary-backed chart/coach/leaderboard endpoints are next. See [scorecard notes](docs/scorecards.md).
