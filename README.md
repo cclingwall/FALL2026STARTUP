@@ -222,3 +222,7 @@ Deployment converts existing history once with writers stopped. Existing answers
 ## Daily accuracy chart
 
 Connected the progress chart to the existing 30-day summary response. Filters separate notes/chords and reference-used/reference-off/not-recorded results. Days without practice stay as gaps, zero-percent days remain visible, and a day selector shows exact correct/attempt counts. Period accuracy is weighted by answers rather than averaging daily percentages. No chart dependency or extra API request was added.
+
+## Simplified progress layout
+
+The chart now shows combined accuracy across all practice, with the day selector retained for exact results. Removed practice/reference filters and the customized-practice card. The AI coach fills the width between the chart and leaderboard. Detailed note/reference summaries remain available to coaching.

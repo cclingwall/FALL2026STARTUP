@@ -8,10 +8,8 @@ function labelDate(date) {
 }
 
 export function AccuracyChart({ profile, userName, loading, error }) {
-  const [mode, setMode] = useState('single');
-  const [reference, setReference] = useState('all');
   const [selectedDate, setSelectedDate] = useState('');
-  const days = dailyAccuracy(profile, mode, reference);
+  const days = dailyAccuracy(profile);
   const practiced = days.filter(day => day.accuracy !== null);
   const selected = practiced.find(day => day.date === selectedDate) ?? practiced.at(-1);
   const attempts = practiced.reduce((sum, day) => sum + day.attempts, 0);
@@ -20,22 +18,13 @@ export function AccuracyChart({ profile, userName, loading, error }) {
 
   return (
     <>
-      <div className="chart-filters">
-        <label>Practice<select value={mode} onChange={event => setMode(event.target.value)} disabled={loading}>
-          <option value="single">Notes</option><option value="chords">Chords</option>
-        </select></label>
-        <label>Reference<select value={reference} onChange={event => setReference(event.target.value)} disabled={loading}>
-          <option value="all">All reference use</option><option value="unassisted">Reference off</option>
-          <option value="assisted">Reference used</option><option value="unknown">Not recorded</option>
-        </select></label>
-      </div>
       <div className="progress-chart">
         <div className="chart-scale" aria-hidden="true"><span>100%</span><span>50%</span><span>0%</span></div>
         <div className={`chart-grid${practiced.length ? ' has-chart' : ''}`}>
           {practiced.length > 0 && !loading && !error ? (
             <>
             <svg className="accuracy-plot" viewBox="0 0 800 250" preserveAspectRatio="none" role="img" aria-labelledby="accuracy-title accuracy-description">
-              <title id="accuracy-title">Daily {mode === 'single' ? 'note' : 'chord'} accuracy</title>
+              <title id="accuracy-title">Daily accuracy</title>
               <desc id="accuracy-description">{practiced.length} practice days. {correct} correct out of {attempts} answers. Days without answers are gaps. Use the Day selector below for exact results.</desc>
               <g className="accuracy-grid">{[18, 71.5, 125, 178.5, 232].map(y =>
                 <line key={y} x1="0" x2="800" y1={y} y2={y} vectorEffect="non-scaling-stroke" />)}</g>
@@ -51,7 +40,7 @@ export function AccuracyChart({ profile, userName, loading, error }) {
               <h4>{loading ? 'Loading your progress...' : error ? 'Progress is unavailable' : 'Your progress takes shape here'}</h4>
               <p>{loading ? 'Your saved practice is on its way.' : error ? 'Use Refresh to try again.' : !userName
                 ? 'Sign in to save your practice and build your progress history.'
-                : 'No answers match these filters in the last 30 days. Try another filter or start practicing.'}</p>
+                : 'No saved practice in the last 30 days. Play a few notes to start your chart.'}</p>
               {!userName && !loading && !error && <Link to="/">Sign in to track progress &rarr;</Link>}
             </div>
           )}
@@ -68,7 +57,7 @@ export function AccuracyChart({ profile, userName, loading, error }) {
         <p>Last 30 days &middot; UTC dates</p>
         {accuracy !== null && !loading && !error && <p><strong>{accuracy}%</strong> accuracy across {attempts} answers</p>}
       </div>
-      <p className="progress-footnote">Each point is one day. Gaps mean no practice. Reference off means the Middle C player was off during the question.</p>
+      <p className="progress-footnote">All practice combined. Each point is one day; gaps mean no practice.</p>
     </>
   );
 }

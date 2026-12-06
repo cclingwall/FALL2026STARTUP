@@ -220,3 +220,7 @@ Read paths now use at most 30 daily cards for stats/coaching and 25 player cards
 Use the summary response's UTC period to position each day on a fixed 30-day axis. Missing practice is null, not zero accuracy, and line segments stop at gaps. Keep notes/chords and reference categories selectable. Period accuracy is the sum of correct answers divided by the sum of attempts; averaging daily percentages would overweight short sessions.
 
 A native day selector makes exact values available on phones and with a keyboard. Lightweight SVG draws the lines while CSS keeps points round on narrow screens. Tested filtering, missing/zero data, date bounds, weighted counts, a no-results filter, and desktop/390px/320px layouts. Browser checks used local test fixtures only, with no fixtures shipped in the app. Production still needs migrated daily summaries.
+
+### Simpler progress interface
+
+Use the daily attempts/correct totals for a combined accuracy chart rather than exposing practice/reference filters. Keep the day selector, weighted period accuracy, and gaps for days without practice. Removed the unused customized-practice UI and styles, and expanded the AI coach to a full-width section. The stored note-level summaries are unchanged.

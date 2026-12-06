@@ -13,7 +13,7 @@ Daily documents contain counters rather than arrays of answers. Their size is bo
 
 Personal stats and coach context read at most 30 daily documents per user (the current UTC day and preceding 29 days), using the player/date index. The API reports lifetime counts separately from recent accuracy. The coach receives merged recent note/group counts, without daily duplicates or retry metadata. It runs only on request. Rankings read the top 25 player cards using the best-streak index and return only public ranking fields.
 
-The progress page renders daily accuracy from this response with note/chord and reference-use filters. Gaps indicate no practice; a day selector exposes exact counts. The period percentage uses total correct divided by total answers. Filters and day selection are local and do not issue additional requests.
+The progress page renders combined daily accuracy across all practice from this response. Gaps indicate no practice; a day selector exposes exact counts. The period percentage uses total correct divided by total answers. Day selection is local and does not issue additional requests.
 
 ## Reliable saves
 

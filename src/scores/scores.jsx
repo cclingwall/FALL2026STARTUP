@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { fetchCoachInsight, fetchLeaderboard, fetchPlayerStats } from '../utils/gameService.js';
 import { AccuracyChart } from './AccuracyChart.jsx';
 import './scores.css';
@@ -88,39 +87,23 @@ export function Scores({ userName, onAuthChange }) {
         <AccuracyChart profile={profile} userName={userName} loading={statsLoading} error={statsError} />
       </section>
 
-      <div className="progress-next-grid">
-        <section className="progress-card coach-card" aria-labelledby="coach-heading">
-          <p className="progress-eyebrow">02 / Your AI coach</p>
-          <h3 id="coach-heading">What needs practice?</h3>
-          <p className="progress-card-copy">Find the patterns in your answers, then focus on one thing at a time.</p>
-          <div className="coach-message" role="status" aria-live="polite">
-            {isAnalyzing ? <p>Looking at your saved practice...</p>
-              : coachInsight ? <p>{coachInsight}</p>
-              : <p>{!userName ? 'Sign in to get a recommendation based on your saved answers.'
-                : !profile || !profile.recentAttempts ? 'Save a few answers first. Your coach needs practice to learn from.'
-                : 'Your next breakthrough might be one note away. Ask your coach where to focus.'}</p>}
-          </div>
-          {coachError && <p role="alert">{coachError}</p>}
-          <button type="button" onClick={handleCoachAnalysis} disabled={!profile?.recentAttempts || isAnalyzing}>
-            {isAnalyzing ? 'Reviewing practice...' : 'Get my recommendation'}
-          </button>
-          <p className="progress-footnote">Based on your last 30 days of saved practice.</p>
-        </section>
-
-        <section className="progress-card practice-card" aria-labelledby="custom-heading">
-          <p className="progress-eyebrow">03 / Your next session</p>
-          <h3 id="custom-heading">What should I do next?</h3>
-          <p className="progress-card-copy">A practice session that grows with you.</p>
-          <div className="custom-practice-option">
-            <div><strong>Customized practice</strong><p>Focus on tricky notes and revisit skills when they are due.</p></div>
-            <input type="checkbox" role="switch" className="toggle-switch" aria-label="Customized practice"
-              aria-describedby="custom-coming-soon" checked={false} disabled readOnly />
-          </div>
-          <p id="custom-coming-soon" className="progress-footnote">Coming soon · Practice tailored to your progress.</p>
-          <Link className="progress-practice-link" to="/play">Continue practicing <span aria-hidden="true">→</span></Link>
-          <p className="progress-footnote">For now, continue with regular note or chord practice.</p>
-        </section>
-      </div>
+      <section className="progress-card coach-card" aria-labelledby="coach-heading">
+        <p className="progress-eyebrow">02 / Your AI coach</p>
+        <h3 id="coach-heading">What needs practice?</h3>
+        <p className="progress-card-copy">Find the patterns in your answers, then focus on one thing at a time.</p>
+        <div className="coach-message" role="status" aria-live="polite">
+          {isAnalyzing ? <p>Looking at your saved practice...</p>
+            : coachInsight ? <p>{coachInsight}</p>
+            : <p>{!userName ? 'Sign in to get a recommendation based on your saved answers.'
+              : !profile || !profile.recentAttempts ? 'Save a few answers first. Your coach needs practice to learn from.'
+              : 'Your next breakthrough might be one note away. Ask your coach where to focus.'}</p>}
+        </div>
+        {coachError && <p role="alert">{coachError}</p>}
+        <button type="button" onClick={handleCoachAnalysis} disabled={!profile?.recentAttempts || isAnalyzing}>
+          {isAnalyzing ? 'Reviewing practice...' : 'Get my recommendation'}
+        </button>
+        <p className="progress-footnote">Based on your last 30 days of saved practice.</p>
+      </section>
 
       <section className="progress-card progress-leaderboard" aria-labelledby="leaderboard-heading">
         <div className="progress-section-heading">

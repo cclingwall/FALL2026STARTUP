@@ -1,4 +1,4 @@
-export function dailyAccuracy(profile, mode = 'single', reference = 'all') {
+export function dailyAccuracy(profile) {
   const { start, end } = profile?.period ?? {};
   if (!/^\d{4}-\d{2}-\d{2}$/.test(start ?? '') || !/^\d{4}-\d{2}-\d{2}$/.test(end ?? '')) return [];
   const first = Date.parse(`${start}T00:00:00Z`);
@@ -8,14 +8,11 @@ export function dailyAccuracy(profile, mode = 'single', reference = 'all') {
   for (let i = 0; i < 30; i++) {
     const date = new Date(first + i * 86400000).toISOString().slice(0, 10);
     if (date > end) break;
-    let attempts = 0, correct = 0;
-    for (const [key, group] of Object.entries(byDate.get(date)?.groups ?? {})) {
-      if (!key.startsWith(`${mode}_`) || (reference !== 'all' && key !== `${mode}_${reference}`)) continue;
-      if (!Number.isInteger(group.attempts) || !Number.isInteger(group.correct)
-        || group.attempts < 0 || group.correct < 0 || group.correct > group.attempts) continue;
-      attempts += group.attempts;
-      correct += group.correct;
-    }
+    const day = byDate.get(date);
+    const valid = Number.isInteger(day?.attempts) && Number.isInteger(day?.correct)
+      && day.attempts >= 0 && day.correct >= 0 && day.correct <= day.attempts;
+    const attempts = valid ? day.attempts : 0;
+    const correct = valid ? day.correct : 0;
     result.push({ date, attempts, correct, accuracy: attempts ? correct / attempts * 100 : null });
   }
   return result;
