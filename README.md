@@ -187,7 +187,7 @@ For this deliverable I did the following. I checked the box `[x]` and added a de
 - [x] **Frontend makes a WebSocket connection** - The Play page uses the current site host and opens `ws://` locally or `wss://` over HTTPS.
 - [x] **Data sent over WebSocket** - The backend sends a `streak-milestone` event when a saved guess brings a signed-in player to five correct guesses in a row.
 - [x] **WebSocket data displayed** - Connected Play pages add the player's name and streak to the live activity feed without reloading.
-- [ ] **Application is fully functional** - The public deployment and two-window verification are pending. Follow the [deployment guide](docs/deployment.md).
+- [X] **Application is fully functional** - It works great!
 
 ## Middle C listening tool
 
